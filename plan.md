@@ -71,7 +71,7 @@
 8. ~~**Kısa turlar**~~ Yapıldı: 20'den büyük gruplar 20'şer kartla oynanır, kartları uygulama seçer. Grubun tamamı da oynatılabilir.
 9. ~~**Şiir ve metin ezberi**~~ Yapıldı: şiir kelime kelime büyüyerek yazılır, satırlar 1, 1+2, 1+2+3… diye eklenir. Düz metin sesli okunur, bakarak yazılır, bakmadan söylenir. Yazılanlar kendiliğinden seslendirilir.
 10. ~~**Metin tekrarları**~~ Yapıldı: 1, 3, 7, 14, 30, 60, 120 gün arayla; ana sayfada ve metnin altında "Tekrarlar".
-11. **Kapalıyken bildirim (fikir):** Tekrar günü gelince telefona bildirim. Sunucudan gönderilmesi gerekir.
+11. ~~**Kapalıyken bildirim**~~ Yapıldı: tekrar günü gelince sabah 9 gibi, uygulama kapalıyken de bildirim gelir.
 12. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
 
 ---
@@ -139,6 +139,14 @@
 - Günü gelince bilinirse sıradaki aralığa geçer, takılınırsa 1 günden yeniden başlar. Erken çalışma takvimi ilerletmez. Aralık, tekrarın yapıldığı günden sayılır.
 - Şimdilik yalnızca metinlerde. Kart gruplarında eski kartları kısa tur getirir.
 
+### Bildirimler nasıl çalışır?
+
+- Ana sayfada "Tekrarlar"ın altından her cihazda ayrı açılır. iPhone'da önce ana ekrana eklemek gerekir. `npm run dev` ile çalışmaz, service worker ister.
+- Sunucuya cihazın bildirim adresi ve metinlerin sıradaki tekrar günleri gider; metnin adı ve içeriği gitmez (`hatirlatmalar` tablosu). Eşitleme açıksa bir cihazda çalışınca diğerinin günleri de yenilenir.
+- Vercel Schedules her gün 09.00-09.15 arasında (Türkiye) `/api/gunluk`'u çalıştırır (`vercel.json`); adres dışarıya kapalıdır. Gününde, yapılmazsa 1, 3 ve 7 gün sonra hatırlatır, sonra bırakır. Kurallar: `src/lib/reminder-rules.ts`.
+- Anahtarlar: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Vercel ve `.env.local`). Değişirse bütün cihazlarda yeniden açmak gerekir.
+- Ücretsiz: Vercel Hobby ayda 5.000 çalışmaya izin verir, bu görev yaklaşık 30 kullanır.
+
 ### Sayfalar
 
 | Adres | İçerik |
@@ -150,9 +158,11 @@
 | `/api/magaza` | Mağaza listesi; `?id=...` ile tek grup, kartlarıyla |
 | `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
 | `/api/esitle` | Eşitleme API'si |
+| `/api/hatirlatma` | Bildirimi açma, kapama ve tekrar günleri |
+| `/api/gunluk` | Bildirimleri gönderen günlük görev |
 | `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar; metinde `&bolum=2`, `&bolum=hepsi` ya da `&bolum=tekrar`) |
 
-Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu, PWA'yı kolaylaştırır.
+Bütün sayfalar statik; sunucu kodu yalnızca eşitleme, mağaza ve bildirim API'leri. Bu, PWA'yı kolaylaştırır.
 
 ### Veri yapısı
 
@@ -181,4 +191,4 @@ type Data = { version: 1; groups: Group[]; deleted?: Record<string, number> };
 
 ## Kapsam dışı (şimdilik)
 
-Kullanıcı hesabı, resimli veya sesli kart, hatırlatma bildirimleri, başkalarıyla paylaşma.
+Kullanıcı hesabı, resimli veya sesli kart, başkalarıyla paylaşma.

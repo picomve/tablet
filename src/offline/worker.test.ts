@@ -8,6 +8,9 @@ const pages = ["/", "/grup", "/oyna", "/istatistik", "/magaza", "/esitle"];
 let server: Map<string, string>;
 let online: boolean;
 let requests: string[];
+let shown: string[];
+let opened: string[];
+let windows: { url: string; focus: () => void }[];
 let stores: Map<string, Map<string, Response>>;
 
 const keyOf = (address: string | { url: string }) =>
@@ -48,7 +51,15 @@ function start(version: string) {
       handlers[type] = handler;
     },
     skipWaiting: async () => {},
-    clients: { claim: async () => {} },
+    clients: {
+      claim: async () => {},
+      matchAll: async () => windows,
+      openWindow: async (path: string) => void opened.push(path),
+    },
+    registration: {
+      showNotification: async (title: string, { body }: { body: string }) =>
+        void shown.push(`${title} ${body}`),
+    },
   };
   new Function("VERSION", "self", "caches", "fetch", "location", source)(
     version,
@@ -57,14 +68,16 @@ function start(version: string) {
     fetchFake,
     new URL(SITE),
   );
-  const run = (type: string) => {
+  const run = (type: string, event = {}) => {
     let work: Promise<void> = Promise.resolve();
-    handlers[type]({ waitUntil: (promise: Promise<void>) => (work = promise) });
+    handlers[type]({ ...event, waitUntil: (promise: Promise<void>) => (work = promise) });
     return work;
   };
   return {
     install: () => run("install"),
     activate: () => run("activate"),
+    push: (message: object) => run("push", { data: { json: () => message } }),
+    click: () => run("notificationclick", { notification: { close: () => {} } }),
     /** Cevabın metni; service worker karışmıyorsa null. */
     get: async (path: string, mode = "cors", method = "GET") => {
       let answer: Promise<Response> | null = null;
@@ -80,6 +93,9 @@ function start(version: string) {
 beforeEach(() => {
   online = true;
   requests = [];
+  shown = [];
+  opened = [];
+  windows = [];
   stores = new Map();
   server = new Map([
     ...pages.map((path): [string, string] => [
@@ -137,6 +153,18 @@ it("yeni sürüm değişmeyen dosyaları yeniden indirmez, en eskileri siler", a
   await worker.install();
   await worker.activate();
   expect([...stores.keys()]).toEqual(["tablet-site-2", "tablet-site-3"]);
+});
+
+it("bildirimi gösterir; dokununca açık pencereye, yoksa ana sayfaya gider", async () => {
+  const worker = start("1");
+  await worker.push({ title: "Tekrar günü", body: "2 metin" });
+  expect(shown).toEqual(["Tekrar günü 2 metin"]);
+  await worker.click();
+  expect(opened).toEqual(["/"]);
+  const focused: string[] = [];
+  windows = ["/grup", "/"].map((path) => ({ url: SITE + path, focus: () => void focused.push(path) }));
+  await worker.click();
+  expect([focused, opened]).toEqual([["/"], ["/"]]);
 });
 
 it("listede uygulamanın bütün sayfaları var", () => {

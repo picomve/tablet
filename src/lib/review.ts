@@ -1,4 +1,5 @@
-import type { Card } from "./cards";
+import type { Card, Data } from "./cards";
+import { isText } from "./recite";
 
 /**
  * Aralıklı tekrar. Ayrıca bir şey saklanmaz: takvim cevaplardan hesaplanır, böylece
@@ -45,6 +46,16 @@ export function dueCards(cards: Card[], now: Date): Card[] {
 export function nextReview(cards: Card[]): Date | null {
   const days = cards.flatMap((card) => reviewOf(card)?.due ?? []);
   return days.length > 0 ? days.reduce((a, b) => (a < b ? a : b)) : null;
+}
+
+/** Her metnin sıradaki tekrar günü, "2027-01-04" biçiminde. Bildirim sunucusuna yalnızca bu gider. */
+export function reviewDays(data: Data): string[] {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return data.groups
+    .filter(isText)
+    .flatMap((group) => nextReview(group.cards) ?? [])
+    .map((day) => `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`)
+    .sort();
 }
 
 const longDay = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });

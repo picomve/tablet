@@ -8,6 +8,22 @@ create table if not exists kitapliklar (
   guncellendi timestamptz not null default now()
 );
 
+-- Tekrar bildirimi isteyen cihazlar. Metinlerin adı ya da içeriği burada durmaz.
+create table if not exists hatirlatmalar (
+  -- Tarayıcının bildirim adresi; her cihazda ayrıdır.
+  adres text primary key,
+  -- Bildirimin şifrelendiği anahtarlar: {"p256dh": "…", "auth": "…"}
+  anahtarlar jsonb not null,
+  -- Her metnin sıradaki tekrar günü: ["2027-01-04", …]
+  gunler jsonb not null,
+  -- Eşitleme açıksa anahtarının özeti; bir cihazda çalışınca diğerinin günleri de yenilenir.
+  anahtar_ozeti text,
+  -- Son bildirimin günü; aynı gün ikinci kez gitmesin.
+  gonderildi date,
+  guncellendi timestamptz not null default now()
+);
+create index if not exists hatirlatmalar_ozet on hatirlatmalar (anahtar_ozeti);
+
 -- Mağazadaki hazır gruplar. Bir satır, bir grup. İçerik db/magaza klasöründen yüklenir.
 create table if not exists magaza_gruplari (
   id text primary key,

@@ -1,1 +1,16 @@
-{ "regions": ["fra1"] }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "functions": {
+    "src/app/api/gunluk/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "tekrar-bildirimi": {
+      "schedule": "0 9 * * *",
+      "timezone": "Europe/Istanbul",
+      "function": "api/gunluk"
+    }
+  }
+}

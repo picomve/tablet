@@ -19,7 +19,7 @@ export function subscribeInstall(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function isInstalled(): boolean {
+export function isInstalled(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     // iOS'un kendi özelliği.
@@ -27,7 +27,7 @@ function isInstalled(): boolean {
   );
 }
 
-function isIos(): boolean {
+export function isIos(): boolean {
   const { userAgent, maxTouchPoints } = navigator;
   // iPad kendini Mac olarak tanıtır.
   return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);

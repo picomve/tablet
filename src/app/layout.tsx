@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { InstallRunner } from "@/components/install";
+import { ReminderRunner } from "@/components/reminder";
 import { SyncRunner } from "@/components/sync";
 import { ThemeScript } from "@/components/theme";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/site";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <SyncRunner />
         <InstallRunner />
+        <ReminderRunner />
       </body>
     </html>
   );

@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { readData } from "@/lib/cards";
-import { isKey } from "@/lib/sync-key";
+import { keyHash } from "@/lib/key-hash";
 
 /** Vercel'in istek sınırının altında; yıllarca cevap geçmişine yeter. */
 const MAX_BYTES = 4_000_000;
@@ -13,11 +12,6 @@ const database = () => neon(process.env.DATABASE_URL!);
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-function keyHash(request: Request): string | null {
-  const key = request.headers.get("authorization")?.replace(/^Bearer /, "");
-  return isKey(key) ? createHash("sha256").update(key).digest("hex") : null;
-}
 
 async function find(hash: string): Promise<Row | undefined> {
   const rows = await database()`

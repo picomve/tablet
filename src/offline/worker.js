@@ -81,6 +81,29 @@ async function fresh(request, path) {
   }
 }
 
+/** Tekrar günü bildirimi. Metni sunucu yazar (src/app/api/gunluk/route.ts). */
+function notify({ title, body }) {
+  return self.registration.showNotification(title, {
+    body,
+    icon: "/icon-192.png",
+    lang: "tr",
+    // Okunmamış eski bildirimin yerine geçer.
+    tag: "tekrar",
+  });
+}
+
+/** Uygulama açıksa o pencereye, değilse ana sayfaya gider. */
+async function openHome() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const home = windows.find((client) => new URL(client.url).pathname === "/") ?? windows[0];
+  return home ? home.focus() : self.clients.openWindow("/");
+}
+
+self.addEventListener("push", (event) => event.waitUntil(notify(event.data.json())));
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openHome());
+});
 self.addEventListener("install", (event) => event.waitUntil(install()));
 self.addEventListener("activate", (event) => event.waitUntil(activate()));
 self.addEventListener("fetch", (event) => {

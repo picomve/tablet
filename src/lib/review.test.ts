@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Card } from "./cards";
-import { dayLabel, dueCards, nextReview, reviewOf } from "./review";
+import { dayLabel, dueCards, nextReview, reviewDays, reviewOf } from "./review";
 
 const at = (day: number, hour = 12) => new Date(2027, 0, day, hour);
 /** Gün numarası; bilemediyse eksi. */
@@ -54,4 +54,14 @@ it("günü gece yarısı gelir", () => {
 it("günü yakınsa sözle, uzaksa tarihle söyler", () => {
   const labels = [1, 3, 4, 10, 30].map((day) => dayLabel(at(day, 0), at(3, 23)));
   expect(labels).toEqual(["bugün", "bugün", "yarın", "7 gün sonra", "30 Ocak"]);
+});
+
+it("bildirim için yalnızca metinlerin en yakın günleri çıkar", () => {
+  const words = { ...card(1), back: "b" };
+  const groups = [[card(1, 2), card(3)], [words], [card()]].map((cards, i) => ({
+    id: `g${i}`,
+    name: "M",
+    cards,
+  }));
+  expect(reviewDays({ version: 1, groups })).toEqual(["2027-01-04"]);
 });

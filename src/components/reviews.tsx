@@ -6,6 +6,7 @@ import type { Group } from "@/lib/cards";
 import { isText } from "@/lib/recite";
 import { dayLabel, dueCards, INTERVALS, nextReview, reviewOf } from "@/lib/review";
 import { Icon } from "./icons";
+import { ReminderRow } from "./reminder";
 import { buttonStyles } from "./ui";
 
 function subscribeDay(listener: () => void) {
@@ -82,6 +83,7 @@ export function HomeReviews({ groups }: { groups: Group[] }) {
           </li>
         ))}
       </ul>
+      <ReminderRow />
     </section>
   );
 }
