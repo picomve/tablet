@@ -113,3 +113,39 @@ it("internetteki ses cevap vermezse cihazdaki sese geçer", () => {
   expect(engine.spoken.map((u) => u.voice?.name)).toEqual(["Google français", "Hortense"]);
   expect(speech.readSpeech().status).toBe("speaking");
 });
+
+it("yazarken kelimeler birbirini kesmez, birikenler birlikte okunur", () => {
+  speech.speakTyped("Korkma,", "fr-FR");
+  vi.advanceTimersByTime(20);
+  speech.speakTyped("sönmez", "fr-FR");
+  speech.speakTyped("bu", "fr-FR");
+  expect(engine.cancel).not.toHaveBeenCalled();
+  engine.speaking = false;
+  engine.spoken[0].onend?.();
+  expect(engine.spoken.map((u) => u.text)).toEqual(["Korkma,", "sönmez bu"]);
+});
+
+it("satırın okunması bekleyen kelimelerin yerine geçer, yeni kelime satırı keser", () => {
+  speech.speakTyped("Korkma,", "fr-FR");
+  vi.advanceTimersByTime(20);
+  speech.speakTyped("sönmez", "fr-FR");
+  speech.speak(["Korkma, sönmez"], "fr-FR");
+  vi.advanceTimersByTime(1000);
+  speech.speakTyped("al", "fr-FR");
+  vi.advanceTimersByTime(1000);
+  expect(engine.spoken.map((u) => u.text)).toEqual(["Korkma,", "Korkma, sönmez", "al"]);
+});
+
+it("ses çalınamadıysa her kelimede yeniden denemez; durdurunca susar", () => {
+  engine.behave = () => {};
+  speech.speakTyped("a", "fr-FR");
+  vi.advanceTimersByTime(10_000);
+  const tries = engine.spoken.length;
+  speech.speakTyped("b", "fr-FR");
+  expect(engine.spoken.length).toBe(tries);
+  speech.dismissSpeechError();
+  speech.speak(["c"], "fr-FR");
+  speech.stopSpeech();
+  vi.advanceTimersByTime(10_000);
+  expect(speech.readSpeech().status).toBe("idle");
+});

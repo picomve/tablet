@@ -22,6 +22,9 @@ import { LANGUAGES } from "@/lib/speech";
 import { Icon } from "./icons";
 import { buttonStyles, fieldStyles, Modal, useSave } from "./ui";
 
+type Kind = "cards" | "poem" | "prose";
+const KINDS = { cards: "Kartlar", poem: "Şiir", prose: "Düz metin" };
+
 const labelStyles = "grid gap-1.5 text-sm font-semibold";
 
 function Select({
@@ -66,15 +69,19 @@ export function GroupDialog({
   const { save, saveError } = useSave();
   const [name, setName] = useState(group?.name ?? "");
   const [lang, setLang] = useState((group && groupLang(group)) ?? "");
-  const [kind, setKind] = useState<"cards" | "text">(group && isText(group) ? "text" : "cards");
+  const [kind, setKind] = useState<Kind>(
+    group && isText(group) ? (group.prose ? "prose" : "poem") : "cards",
+  );
+  const isCards = kind === "cards";
+  const prose = kind === "prose";
   const [text, setTextValue] = useState(() => (group && isText(group) ? joinText(group.cards) : ""));
   const trimmed = name.trim();
-  const complete = trimmed !== "" && (kind === "cards" || splitText(text).length > 0);
+  const complete = trimmed !== "" && (isCards || splitText(text, prose).length > 0);
 
-  function onKind(next: typeof kind) {
+  function onKind(next: Kind) {
     setKind(next);
     // Metinler çoğunlukla Türkçe; seçilmiş dile dokunulmaz.
-    if (next === "text" && !lang) setLang("tr-TR");
+    if (next !== "cards" && !lang) setLang("tr-TR");
     if (next === "cards" && lang === "tr-TR") setLang("");
   }
 
@@ -85,11 +92,11 @@ export function GroupDialog({
     const ok = save((data) =>
 {
       if (!group) {
-        const cards = kind === "text" ? textCards(text) : [];
-        return addGroup(data, { id, name: trimmed, lang, cards });
+        const cards = isCards ? [] : textCards(text, prose);
+        return addGroup(data, { id, name: trimmed, lang, ...(prose && { prose }), cards });
       }
-      const next = updateGroup(data, id, { name: trimmed, lang });
-      return kind === "text" ? setText(next, id, text) : next;
+      const next = updateGroup(data, id, { name: trimmed, lang, prose: prose || undefined });
+      return isCards ? next : setText(next, id, text);
     });
     if (!ok) return;
     onClose();
@@ -98,17 +105,17 @@ export function GroupDialog({
 
   return (
     <Modal
-      title={group ? (kind === "text" ? "Metni düzenle" : "Grubu düzenle") : "Yeni grup"}
+      title={group ? (isCards ? "Grubu düzenle" : "Metni düzenle") : "Yeni grup"}
       description={group ? undefined : "Kart grubu oluştur ya da ezberleyeceğin metni ekle."}
       onClose={onClose}
     >
       <form onSubmit={onSubmit} className="mt-5 grid gap-4">
-        {!group && (
-          <div role="radiogroup" aria-label="Tür" className="grid grid-cols-2 gap-2">
-            {(["cards", "text"] as const).map((value) => (
+        {(!group || !isCards) && (
+          <div role="radiogroup" aria-label="Tür" className="flex gap-2">
+            {(group ? (["poem", "prose"] as const) : (["cards", "poem", "prose"] as const)).map((value) => (
               <label
                 key={value}
-                className="flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-line text-sm font-semibold transition-colors hover:border-accent has-checked:border-accent has-checked:bg-soft has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line text-sm font-semibold transition-colors hover:border-accent has-checked:border-accent has-checked:bg-soft has-focus-visible:outline-2 has-focus-visible:outline-accent"
               >
                 <input
                   type="radio"
@@ -117,23 +124,29 @@ export function GroupDialog({
                   checked={kind === value}
                   onChange={() => onKind(value)}
                 />
-                {value === "cards" ? "Kartlar" : "Şiir ya da metin"}
+                {KINDS[value]}
               </label>
             ))}
           </div>
         )}
         <label className={labelStyles}>
-          {kind === "text" ? "Metnin adı" : "Grup adı"}
+          {isCards ? "Grup adı" : "Metnin adı"}
           <input
             data-autofocus
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder={kind === "text" ? "Örneğin: İstiklal Marşı" : "Örneğin: Coğrafya"}
+            placeholder={
+              isCards
+                ? "Örneğin: Coğrafya"
+                : prose
+                  ? "Örneğin: Gençliğe Hitabe"
+                  : "Örneğin: İstiklal Marşı"
+            }
             autoComplete="off"
             className={`${fieldStyles} font-normal`}
           />
         </label>
-        {kind === "text" && (
+        {!isCards && (
           <label className={labelStyles}>
             Metin
             <textarea
@@ -144,7 +157,9 @@ export function GroupDialog({
               className={`${fieldStyles} font-normal`}
             />
             <span className="font-normal text-muted">
-              Boş satırla ayrılan her kıta bir bölüm olur. Uzun kıtalar ve satırlar bölünür.
+              {prose
+                ? "Her paragraf bir bölüm olur. Sesli okur, bakarak yazar, sonra bakmadan söylersin."
+                : "Her kıta bir bölüm olur. Satırları kelime kelime büyüterek ezberden yazarsın."}
             </span>
           </label>
         )}
@@ -159,7 +174,7 @@ export function GroupDialog({
             ))}
           </Select>
           <span className="font-normal text-muted">
-            {kind === "text" ? "Metin" : "Ön yüzler"} bu dilde okunur.
+            {isCards ? "Ön yüzler" : "Metin"} bu dilde okunur.
           </span>
         </label>
         {saveError}

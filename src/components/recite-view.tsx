@@ -1,16 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { groupLang, recordAnswer, type Group } from "@/lib/cards";
-import { checkTyped, nextPart, partSteps, wholeStep, type Step } from "@/lib/recite";
-import { speak } from "@/lib/speech";
+import {
+  checkTyped,
+  nextPart,
+  partSteps,
+  proseSteps,
+  reviewSteps,
+  spokenLines,
+  wholeStep,
+  type Step,
+} from "@/lib/recite";
+import { speak, speakTyped, stopSpeech } from "@/lib/speech";
 import { tally } from "@/lib/stats";
 import { GroupBand } from "./group-band";
 import { Icon } from "./icons";
-import { SpeakIcon, SpeechError, useCanSpeak } from "./speech";
+import { AutoSpeechToggle, SpeakIcon, SpeechError, useAutoSpeech, useCanSpeak } from "./speech";
 import { tallyText } from "./stats-view";
-import { buttonStyles, fieldStyles, useSave } from "./ui";
+import { buttonStyles, fieldStyles, Key, useSave } from "./ui";
 
 /** Bölüm sırası ya da metnin tamamı. */
 type Target = number | "whole";
@@ -33,7 +42,7 @@ export function TextParts({ group }: { group: Group }) {
             href={`/oyna?id=${group.id}&bolum=hepsi`}
             className={next < 0 ? buttonStyles.primary : buttonStyles.secondary}
           >
-            Baştan sona yaz
+            {group.prose ? "Baştan sona söyle" : "Baştan sona yaz"}
           </Link>
           {next >= 0 && (
             <Link href={`/oyna?id=${group.id}`} className={buttonStyles.primary}>
@@ -92,13 +101,24 @@ export function ReciteSession({
     return index in cards ? index : start === null ? "whole" : 0;
   });
   const [run, setRun] = useState(0);
+  const { prose } = group;
   const steps =
-    target === "whole" ? [wholeStep(cards, "Baştan sona")] : partSteps(cards, target);
+    target === "whole"
+      ? prose
+        ? reviewSteps(cards, cards, prose)
+        : [wholeStep(cards, "Baştan sona")]
+      : prose
+        ? proseSteps(cards[target])
+        : partSteps(cards, target);
   const [index, setIndex] = useState(0);
   /** Bu çalışmada ezberden yazarken takılınan bölümler. */
   const [missed, setMissed] = useState<string[]>([]);
   const { save, saveError } = useSave();
   const finished = index >= steps.length;
+  const lang = groupLang(group);
+
+  // Sayfadan çıkınca okuma sürmesin.
+  useEffect(() => stopSpeech, []);
 
   function go(next: Target) {
     setTarget(next);
@@ -119,6 +139,7 @@ export function ReciteSession({
   }
 
   const name = target === "whole" ? "Metnin tamamı" : `${target + 1}. bölüm`;
+  const next = typeof target === "number" && target + 1 < cards.length ? target + 1 : null;
   return (
     <>
       <GroupBand
@@ -146,23 +167,229 @@ export function ReciteSession({
           <Done
             name={name}
             missed={missed.length > 0}
-            next={target !== "whole" && target + 1 < cards.length ? target + 1 : null}
+            next={next}
             groupId={group.id}
             onNext={go}
             onAgain={() => go(target)}
-            onWhole={target === "whole" ? undefined : () => go("whole")}
+            onWhole={typeof target === "number" ? () => go("whole") : undefined}
+            wholeLabel={prose ? "Baştan sona söyle" : "Baştan sona yaz"}
+          />
+        ) : steps[index].kind === "read" || steps[index].kind === "recall" ? (
+          <Reading
+            key={`${run}:${index}`}
+            name={name}
+            step={steps[index]}
+            lang={lang}
+            onDone={onDone}
+            onSkip={() => setIndex(index + 1)}
           />
         ) : (
           <Typing
             key={run}
             name={name}
             step={steps[index]}
-            lang={groupLang(group)}
+            lang={lang}
             onDone={onDone}
             onSkip={() => setIndex(index + 1)}
           />
         )}
       </main>
+    </>
+  );
+}
+
+/** Klavye kısayolları: "ArrowRight", "Ctrl+Enter"… false dönen kısayol tuşu tarayıcıya bırakır. */
+function useShortcuts(shortcuts: Record<string, (() => boolean | void) | undefined>) {
+  const run = useEffectEvent((event: KeyboardEvent) => {
+    if (event.repeat || event.isComposing) return;
+    if (event.altKey || event.shiftKey || event.metaKey) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const shortcut = shortcuts[event.ctrlKey ? `Ctrl+${key}` : key];
+    if (!shortcut) return;
+    // Odaktaki düğme ya da bağlantı bu tuşları zaten kendisi işler.
+    const own = key === " " || key === "Enter";
+    if (own && !event.ctrlKey && (event.target as Element).closest?.("button, a")) return;
+    if (shortcut() !== false) event.preventDefault();
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => run(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}
+
+/** Yazının sonuna alışkanlıkla basılan boşluk ya da Enter, yeni gelen ekranı geçmesin. */
+function useKeyGuard() {
+  useEffect(() => {
+    function block(event: KeyboardEvent) {
+      if (event.ctrlKey || (event.key !== " " && event.key !== "Enter")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const stop = () => window.removeEventListener("keydown", block, true);
+    window.addEventListener("keydown", block, true);
+    const timer = setTimeout(stop, 600);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, []);
+}
+
+const boxStyles =
+  "relative max-h-[28dvh] min-h-24 overflow-y-auto rounded-2xl border border-line bg-surface p-5 text-xl leading-9 sm:max-h-[42dvh] sm:text-2xl sm:leading-11";
+
+/** Adımın metni. `styleOf` açık kelimenin rengini verir, kapalı kelimede null döner. */
+function Words({
+  step: { words, cue },
+  current = -1,
+  styleOf,
+}: {
+  step: Step;
+  current?: number;
+  styleOf: (index: number) => string | null;
+}) {
+  return (
+    <>
+      {cue && <span className="block text-base text-muted">… {cue}</span>}
+      {words.map((word, i) => {
+        const previous = words[i - 1];
+        const newPart = previous && previous.cardId !== word.cardId;
+        const newLine = previous && (newPart || previous.line !== word.line);
+        const color = styleOf(i);
+        return (
+          <span key={i}>
+            {newLine ? <br /> : " "}
+            {newPart && <br />}
+            <span
+              data-current={i === current || undefined}
+              className={`rounded px-0.5 ${color ?? "bg-soft text-transparent select-none"} ${
+                i === current ? "outline-2 outline-accent/50" : ""
+              }`}
+            >
+              {color ? word.text : <span aria-hidden>{word.text}</span>}
+            </span>
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function StepTitle({
+  title,
+  children,
+  audible,
+}: {
+  title: string;
+  children: string;
+  audible: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <p className="mt-1 text-sm text-muted">{children}</p>
+      </div>
+      {audible && <AutoSpeechToggle />}
+    </div>
+  );
+}
+
+/** Klavyesiz adımlar: sesli okuma ve bakmadan söyleme. Kısayollar kartlardakiyle aynı. */
+function Reading({
+  name,
+  step,
+  lang,
+  onDone,
+  onSkip,
+}: {
+  name: string;
+  step: Step;
+  lang: string | null;
+  onDone: (slips: string[]) => void;
+  onSkip: () => void;
+}) {
+  const recall = step.kind === "recall";
+  const [open, setOpen] = useState(!recall);
+  const audible = useCanSpeak(lang);
+  const spoken = spokenLines(step);
+  const listen = open && lang && audible ? () => speak(spoken, lang) : undefined;
+  const show = () => setOpen(true);
+  const finish = (known: boolean) => {
+    stopSpeech();
+    onDone(known ? [] : step.record);
+  };
+  const forward = !open ? show : recall ? undefined : () => finish(true);
+
+  useKeyGuard();
+  useShortcuts({
+    " ": forward,
+    Enter: forward,
+    d: listen,
+    ArrowLeft: open && recall ? () => finish(false) : undefined,
+    ArrowRight: open && recall ? () => finish(true) : undefined,
+    "Ctrl+Enter": onSkip,
+  });
+
+  const big = "min-h-14! text-base!";
+  return (
+    <>
+      <StepTitle title={step.title} audible={false}>
+        {`${name} · ${
+          recall
+            ? open
+              ? "Söylediğinle karşılaştır."
+              : "Metne bakmadan sesli söyle, sonra açıp karşılaştır."
+            : "Anlayarak, yüksek sesle oku."
+        }`}
+      </StepTitle>
+      <div className={`${boxStyles} max-h-[50dvh]! sm:max-h-[55dvh]!`}>
+        <Words step={step} styleOf={() => (open ? "text-ink" : null)} />
+      </div>
+      {!open ? (
+        <button type="button" className={`${buttonStyles.primary} ${big}`} onClick={show}>
+          Metni göster <Key>Boşluk</Key>
+        </button>
+      ) : recall ? (
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            className={`${buttonStyles.secondary} ${big} text-miss!`}
+            onClick={() => finish(false)}
+          >
+            <Key>←</Key> Takıldım
+          </button>
+          <button
+            type="button"
+            className={`${buttonStyles.secondary} ${big} text-know!`}
+            onClick={() => finish(true)}
+          >
+            Söyledim <Key>→</Key>
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={`${buttonStyles.primary} ${big}`}
+          onClick={() => finish(true)}
+        >
+          Okudum <Key>Boşluk</Key>
+        </button>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {listen && (
+          <button type="button" className={buttonStyles.secondary} onClick={listen}>
+            <SpeakIcon texts={spoken} className="size-4.5" /> Dinle <Key>D</Key>
+          </button>
+        )}
+        {recall && (
+          <button type="button" className={`${buttonStyles.secondary} ml-auto`} onClick={onSkip}>
+            Bu adımı geç <Key>Ctrl ↵</Key>
+          </button>
+        )}
+      </div>
+      <SpeechError />
     </>
   );
 }
@@ -188,9 +415,11 @@ function Typing({
   const field = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const audible = useCanSpeak(lang);
+  const auto = useAutoSpeech();
   const { words, fresh } = step;
+  const copy = step.kind === "copy";
   const { done, wrong, typo } = checkTyped(words, typed);
-  const text = words.map((word) => word.text).join(" ");
+  const spoken = spokenLines(step);
 
   useLayoutEffect(() => field.current?.focus(), []);
   useLayoutEffect(() => {
@@ -215,7 +444,12 @@ function Typing({
 
   function onType(value: string) {
     const result = checkTyped(words, value);
-    if (result.done === words.length) {
+    const ended = result.done === words.length;
+    if (auto && lang && audible && result.done > done) {
+      if (ended && step.recap) speak(spoken, lang);
+      else for (const word of words.slice(done, result.done)) speakTyped(word.text, lang);
+    }
+    if (ended) {
       // Alan yerinde kalır, telefonda klavye kapanmaz.
       clear();
       onDone(slips);
@@ -226,41 +460,57 @@ function Typing({
     if (result.wrong) open(result.done);
   }
 
+  // Ezberden yazarken okumak cevabı söylerdi.
+  const canListen = (fresh >= 0 || copy) && lang !== null && audible;
+  function listen() {
+    if (lang) speak(spoken, lang);
+    field.current?.focus();
+  }
+  const canReveal = !copy && done !== fresh;
+  function reveal() {
+    open(done);
+    field.current?.focus();
+  }
+  /** İmleç geride, yazı düzeltiliyorsa ok tuşu kendi işini yapar. */
+  function revealByKey() {
+    const area = field.current;
+    if (area && area.selectionEnd < area.value.length) return false;
+    reveal();
+  }
+  function skip() {
+    clear();
+    onSkip();
+    field.current?.focus();
+  }
+
+  useShortcuts({
+    ArrowDown: canListen ? listen : undefined,
+    ArrowRight: canReveal ? revealByKey : undefined,
+    "Ctrl+Enter": skip,
+  });
+
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{step.title}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {name} ·{" "}
-          {fresh >= 0 ? "Baştan yaz, yazarken sesli oku." : "Ezberden yaz, yazarken sesli oku."}
-        </p>
-      </div>
-      <div
-        ref={box}
-        className="relative max-h-[28dvh] min-h-24 overflow-y-auto rounded-2xl border border-line bg-surface p-5 text-xl leading-9 sm:max-h-[42dvh] sm:text-2xl sm:leading-11"
-      >
-        {words.map((word, i) => {
-          const previous = words[i - 1];
-          const newPart = previous && previous.cardId !== word.cardId;
-          const newLine = previous && (newPart || previous.line !== word.line);
-          const open = i < done || i === fresh || shown.includes(i);
-          const color =
-            i < done ? "text-ink" : i === fresh ? "font-semibold text-accent" : "text-miss";
-          return (
-            <span key={i}>
-              {newLine ? <br /> : " "}
-              {newPart && <br />}
-              <span
-                data-current={i === done || undefined}
-                className={`rounded px-0.5 ${
-                  open ? color : "bg-soft text-transparent select-none"
-                } ${i === done ? "outline-2 outline-accent/50" : ""}`}
-              >
-                {open ? word.text : <span aria-hidden>{word.text}</span>}
-              </span>
-            </span>
-          );
-        })}
+      <StepTitle title={step.title} audible={lang !== null && audible}>
+        {`${name} · ${
+          copy
+            ? "Metne bakarak yaz, yazarken sesli oku."
+            : fresh >= 0
+              ? "Baştan yaz, yazarken sesli oku."
+              : "Ezberden yaz, yazarken sesli oku."
+        }`}
+      </StepTitle>
+      <div ref={box} className={boxStyles}>
+        <Words
+          step={step}
+          current={done}
+          styleOf={(i) => {
+            if (i < done) return "text-ink";
+            if (i === fresh) return "font-semibold text-accent";
+            if (copy) return "text-muted";
+            return shown.includes(i) ? "text-miss" : null;
+          }}
+        />
       </div>
       <textarea
         ref={field}
@@ -280,44 +530,18 @@ function Typing({
         {wrong && `Burada “${words[done].text}” olmalı. Son kelimeyi silip düzelt.`}
       </p>
       <div className="flex flex-wrap gap-2">
-        {/* Ezberden yazarken okumak cevabı söylerdi. */}
-        {fresh >= 0
-          ? lang &&
-            audible && (
-              <button
-                type="button"
-                className={buttonStyles.secondary}
-                onClick={() => {
-                  speak([text], lang);
-                  field.current?.focus();
-                }}
-              >
-                <SpeakIcon texts={[text]} className="size-4.5" /> Dinle
-              </button>
-            )
-          : null}
-        {done !== fresh && (
-          <button
-            type="button"
-            className={buttonStyles.secondary}
-            onClick={() => {
-              open(done);
-              field.current?.focus();
-            }}
-          >
-            Kelimeyi göster
+        {canListen && (
+          <button type="button" className={buttonStyles.secondary} onClick={listen}>
+            <SpeakIcon texts={spoken} className="size-4.5" /> Dinle <Key>↓</Key>
           </button>
         )}
-        <button
-          type="button"
-          className={`${buttonStyles.secondary} ml-auto`}
-          onClick={() => {
-            clear();
-            onSkip();
-            field.current?.focus();
-          }}
-        >
-          Bu adımı geç
+        {canReveal && (
+          <button type="button" className={buttonStyles.secondary} onClick={reveal}>
+            Kelimeyi göster <Key>→</Key>
+          </button>
+        )}
+        <button type="button" className={`${buttonStyles.secondary} ml-auto`} onClick={skip}>
+          Bu adımı geç <Key>Ctrl ↵</Key>
         </button>
       </div>
       <SpeechError />
@@ -333,6 +557,7 @@ function Done({
   onNext,
   onAgain,
   onWhole,
+  wholeLabel,
 }: {
   name: string;
   missed: boolean;
@@ -341,34 +566,47 @@ function Done({
   onNext: (part: number) => void;
   onAgain: () => void;
   onWhole?: () => void;
+  wholeLabel: string;
 }) {
+  const actions = useRef<HTMLDivElement>(null);
+  // Enter ile devam edilsin.
+  useLayoutEffect(() => actions.current?.querySelector<HTMLElement>("button, a")?.focus(), []);
+  useKeyGuard();
+
+  const back = (
+    <Link
+      href={`/grup?id=${groupId}`}
+      className={next === null && !onWhole ? buttonStyles.primary : buttonStyles.secondary}
+    >
+      Metne dön
+    </Link>
+  );
   return (
     <div className="flex flex-col gap-6">
       <div role="status">
         <h1 className="text-4xl tracking-tight">{name} bitti</h1>
         <p className="mt-2 text-muted">
           {missed
-            ? "Ezberden yazarken takıldığın yer oldu. Bir kez daha yazmak iyi gelir."
-            : "Ezberden yazarken hiç takılmadın."}
+            ? "Takıldığın yer oldu. Bir kez daha denemek iyi gelir."
+            : "Hiç takılmadın."}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {next !== null && (
-          <button className={buttonStyles.primary} onClick={() => onNext(next)} autoFocus>
-            Sıradaki bölüm
+      <div ref={actions} className="flex flex-wrap gap-2">
+        {next !== null ? (
+          <button type="button" className={buttonStyles.primary} onClick={() => onNext(next)}>
+            Sıradaki bölüm <Key>↵</Key>
           </button>
-        )}
-        {next === null && onWhole && (
-          <button className={buttonStyles.primary} onClick={onWhole} autoFocus>
-            Baştan sona yaz
+        ) : onWhole ? (
+          <button type="button" className={buttonStyles.primary} onClick={onWhole}>
+            {wholeLabel} <Key>↵</Key>
           </button>
+        ) : (
+          back
         )}
-        <button className={buttonStyles.secondary} onClick={onAgain}>
-          Bir daha yaz
+        <button type="button" className={buttonStyles.secondary} onClick={onAgain}>
+          Bir daha çalış
         </button>
-        <Link href={`/grup?id=${groupId}`} className={buttonStyles.secondary}>
-          Metne dön
-        </Link>
+        {(next !== null || onWhole) && back}
       </div>
     </div>
   );

@@ -53,11 +53,36 @@ function breakLine(line: string): string[] {
   return lines;
 }
 
+/** Düz metinde bundan uzun paragraflar cümle sonlarından bölünür. */
+const MAX_PROSE_WORDS = 60;
+const MIN_PROSE_WORDS = 12;
+
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+function splitParagraph(paragraph: string): string[] {
+  // PDF'ten kopyalanan metinde cümlenin ortasına düşen satır sonları birleşir.
+  const text = paragraph.trim().replace(/([^\s.!?…:;"”»)])[^\S\n]*\n\s*/g, "$1 ");
+  if (!keyOf(text)) return [];
+  const sentences = text.match(/[^]+?(?:[.!?…]["”’»)]*\s+|$)/g) ?? [];
+  const parts: string[] = [];
+  for (const sentence of sentences) {
+    const last = parts.at(-1);
+    if (last && countWords(last) + countWords(sentence) <= MAX_PROSE_WORDS) {
+      parts[parts.length - 1] += sentence;
+    } else parts.push(sentence);
+  }
+  // Sonda birkaç kelimelik bölüm kalmasın.
+  if (parts.length > 1 && countWords(parts.at(-1)!) < MIN_PROSE_WORDS) {
+    parts[parts.length - 2] += parts.pop()!;
+  }
+  return parts.map((part) => part.trim());
+}
+
 /** Yapıştırılan metni bölümlere ayırır; bölümler boş satırla ayrılır. */
-export function splitText(text: string): string[] {
-  return text
-    .replace(/\r\n?/g, "\n")
-    .split(/\n\s*\n/)
+export function splitText(text: string, prose = false): string[] {
+  const blocks = text.replace(/\r\n?/g, "\n").split(/\n\s*\n/);
+  if (prose) return blocks.flatMap(splitParagraph);
+  return blocks
     .flatMap((stanza) => {
       const lines = stanza.split("\n").flatMap(breakLine);
       if (lines.length <= MAX_LINES) return lines.length > 0 ? [lines] : [];
@@ -72,8 +97,12 @@ export function splitText(text: string): string[] {
 
 export const joinText = (cards: Card[]) => cards.map((card) => card.front).join("\n\n");
 
-export const textCards = (text: string, now: number = Date.now()): Card[] =>
-  splitText(text).map((front) => ({ id: newId(), front, back: "", edited: now }));
+export const textCards = (
+  text: string,
+  prose = false,
+  now: number = Date.now(),
+): Card[] =>
+  splitText(text, prose).map((front) => ({ id: newId(), front, back: "", edited: now }));
 
 /**
  * Metni değiştirir. Bölümler sırasıyla eşleşir, fazlası sona eklenir ya da sondan
@@ -85,8 +114,8 @@ export function setText(
   text: string,
   now: number = Date.now(),
 ): Data {
-  const parts = splitText(text);
   const group = data.groups.find(({ id }) => id === groupId);
+  const parts = splitText(text, group?.prose);
   if (!group || parts.length === 0) return data;
   const cards = parts.map((front, i): Card => {
     const card = group.cards[i];
@@ -108,12 +137,21 @@ export function nextPart(cards: Card[]): number {
 
 export type Word = { text: string; key: string; cardId: string; line: number };
 export type Step = {
+  /**
+   * write: ezberden (ya da yalnızca yeni kelimesi açıkken) yazma, copy: bakarak yazma,
+   * read: sesli okuma, recall: bakmadan söyleyip metinle karşılaştırma.
+   */
+  kind: "write" | "copy" | "read" | "recall";
   title: string;
   words: Word[];
   /** Yeni gelen, açık duran kelime. Ezberden yazılan adımlarda -1. */
   fresh: number;
   /** Bu adımın sonunda cevabı kaydedilecek bölümler. */
   record: string[];
+  /** Bitince satırın ya da bölümün tamamı okunur. */
+  recap: boolean;
+  /** Bölüm tek başına gelince nereden başlayacağını hatırlatan önceki satır. */
+  cue?: string;
 };
 
 function linesOf(card: Card): Word[][] {
@@ -125,11 +163,56 @@ function linesOf(card: Card): Word[][] {
 /** Verilen bölümlerin tamamını bir kez ezberden yazma. */
 export function wholeStep(cards: Card[], title: string, record = cards): Step {
   return {
+    kind: "write",
     title,
     words: cards.flatMap((card) => linesOf(card).flat()),
     fresh: -1,
     record: record.map(({ id }) => id),
+    recap: true,
   };
+}
+
+const recallStep = (card: Card, title: string): Step => ({
+  ...wholeStep([card], title),
+  kind: "recall",
+  recap: false,
+});
+
+/** Verilen bölümler, her biri ayrı adımda ve ezberden. */
+export function reviewSteps(cards: Card[], chosen: Card[], prose = false): Step[] {
+  return chosen.map((card) => {
+    const index = cards.indexOf(card);
+    const title = `${index + 1}. bölüm`;
+    const before = cards[index - 1]?.front.split("\n").at(-1);
+    return {
+      ...(prose ? recallStep(card, title) : wholeStep([card], title)),
+      ...(before && { cue: breakLine(before).at(-1) }),
+    };
+  });
+}
+
+/** Düz metin kelime kelime büyümez: sesli okunur, bakarak yazılır, sonunda bakmadan söylenir. */
+export function proseSteps(card: Card): Step[] {
+  const step = wholeStep([card], "", []);
+  const read = (title: string): Step => ({ ...step, kind: "read", title, recap: false });
+  return [
+    read("Sesli oku"),
+    { ...step, kind: "copy", title: "Bakarak yaz" },
+    read("Bir daha sesli oku"),
+    read("Son kez sesli oku"),
+    recallStep(card, "Bakmadan söyle"),
+  ];
+}
+
+/** Sesle okunacak parçalar. Chrome'un internetteki sesi uzun metni yarıda keser. */
+export function spokenLines({ words }: Step): string[] {
+  const lines: Word[][] = [];
+  for (const word of words) {
+    const last = lines.at(-1)?.[0];
+    if (last && last.cardId === word.cardId && last.line === word.line) lines.at(-1)!.push(word);
+    else lines.push([word]);
+  }
+  return lines.flatMap((line) => breakLine(line.map(({ text }) => text).join(" ")));
 }
 
 /**
@@ -139,17 +222,21 @@ export function wholeStep(cards: Card[], title: string, record = cards): Step {
 export function partSteps(cards: Card[], part: number): Step[] {
   const lines = linesOf(cards[part]);
   const steps = lines.flatMap((line, i): Step[] => [
-    ...line.map((_, w) => ({
+    ...line.map((_, w): Step => ({
+      kind: "write",
       title: `${i + 1}. satır, kelime kelime`,
       words: line.slice(0, w + 1),
       fresh: w,
       record: [],
+      recap: w === line.length - 1,
     })),
     {
+      kind: "write",
       title: `${lines.slice(0, i + 1).map((_, n) => n + 1).join(" + ")}. satır`,
       words: lines.slice(0, i + 1).flat(),
       fresh: -1,
       record: i === lines.length - 1 ? [cards[part].id] : [],
+      recap: true,
     },
   ]);
   if (part === 0) return steps;

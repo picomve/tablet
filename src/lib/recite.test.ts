@@ -6,8 +6,11 @@ import {
   joinText,
   nextPart,
   partSteps,
+  proseSteps,
+  reviewSteps,
   setText,
   splitText,
+  spokenLines,
   textCards,
   wholeStep,
 } from "./recite";
@@ -69,6 +72,58 @@ describe("adımlar", () => {
     const [a, b, c] = cards("a", "b", "c");
     expect(nextPart([{ ...a, answers: [-1, 2] }, { ...b, answers: [3, -4] }, c])).toBe(1);
     expect(nextPart([{ ...a, answers: [1] }])).toBe(-1);
+  });
+});
+
+describe("düz metin", () => {
+  it("paragraf bölünmez, cümle ortasındaki satır sonu birleşir, cümle sonundaki kalır", () => {
+    expect(splitText("Bir iki\nüç dört.\n— Gel.\n\nBeş", true)).toEqual([
+      "Bir iki üç dört.\n— Gel.",
+      "Beş",
+    ]);
+  });
+
+  it("uzun paragraf cümle sonundan bölünür, kelime kaybolmaz, sonda kırıntı kalmaz", () => {
+    const sentence = `${"kelime ".repeat(24)}son.`;
+    const text = `${[sentence, sentence, sentence, sentence].join(" ")} Kısa bitiş.`;
+    const parts = splitText(text, true);
+    expect(parts.map((part) => part.split(" ").length)).toEqual([50, 52]);
+    expect(parts.join(" ")).toBe(text);
+  });
+
+  it("okunur, bakarak yazılır, sonunda bakmadan söylenir; yalnızca sonuncusu kaydedilir", () => {
+    const steps = proseSteps(cards("Bir iki.")[0]);
+    expect(steps.map((step) => step.kind)).toEqual(["read", "copy", "read", "read", "recall"]);
+    expect(steps.map((step) => step.record)).toEqual([[], [], [], [], ["k0"]]);
+  });
+
+  it("düzenlenince de düz metin kurallarıyla bölünür", () => {
+    const text = `${"kelime ".repeat(20)}son.`;
+    const group = { id: "g", name: "M", prose: true, cards: cards("eski") };
+    const next = setText({ version: 1, groups: [group] }, "g", text, 5);
+    expect(next.groups[0].cards.map((card) => card.front)).toEqual([text]);
+  });
+});
+
+describe("tekrar ve ses", () => {
+  it("tekrarda yalnızca seçilen bölümler, önceki satırın hatırlatmasıyla gelir", () => {
+    const all = cards("bir\niki", "üç", "dört");
+    const steps = reviewSteps(all, [all[0], all[1]]);
+    expect(steps.map(({ title, cue, record }) => [title, cue, record])).toEqual([
+      ["1. bölüm", undefined, ["k0"]],
+      ["2. bölüm", "iki", ["k1"]],
+    ]);
+    expect(reviewSteps(all, [all[2]], true)[0].kind).toBe("recall");
+  });
+
+  it("satır tamamlanınca satır, adım tamamlanınca bütün satırlar okunur", () => {
+    const steps = partSteps(cards("Korkma, sönmez\nal sancak"), 0);
+    expect(steps.filter((step) => step.recap).map(spokenLines)).toEqual([
+      ["Korkma, sönmez"],
+      ["Korkma, sönmez"],
+      ["al sancak"],
+      ["Korkma, sönmez", "al sancak"],
+    ]);
   });
 });
 

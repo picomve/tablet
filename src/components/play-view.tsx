@@ -24,7 +24,7 @@ import { Icon } from "./icons";
 import { ReciteSession } from "./recite-view";
 import { SpeakIcon, useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
-import { buttonStyles, toneOf, useSave } from "./ui";
+import { buttonStyles, Key, toneOf, useSave } from "./ui";
 
 /** Adresteki adlar: kısa tur, yalnızca zorlanılanlar, bütün grup karışık. */
 const MODES = ["tur", "zor", "karistir"] as const;
@@ -189,18 +189,6 @@ function Session({ group, tone, mode }: { group: Group; tone: number; mode: Mode
       )}
       </main>
     </>
-  );
-}
-
-/** Klavye ipucu; yalnızca fare kullanılan cihazlarda görünür. */
-function Key({ children }: { children: string }) {
-  return (
-    <kbd
-      aria-hidden
-      className="hidden rounded border border-current/40 px-1.5 font-sans text-xs pointer-fine:inline"
-    >
-      {children}
-    </kbd>
   );
 }
 

@@ -69,7 +69,7 @@
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
 7. ~~**Mağaza**~~ Yapıldı: hazır gruplar veritabanında durur, "Ekle" deyince cihaza iner. İlk içerik Fransızca ve İsveççe: 50 ve 250 fiil, 200 ve 1000 kelime.
 8. ~~**Kısa turlar**~~ Yapıldı: 20'den büyük gruplar 20'şer kartla oynanır, kartları uygulama seçer. Grubun tamamı da oynatılabilir.
-9. ~~**Şiir ve metin ezberi**~~ Yapıldı: metin yapıştırılır, kelime kelime büyüyerek yazılır, satırlar 1, 1+2, 1+2+3… diye eklenir.
+9. ~~**Şiir ve metin ezberi**~~ Yapıldı: şiir kelime kelime büyüyerek yazılır, satırlar 1, 1+2, 1+2+3… diye eklenir. Düz metin sesli okunur, bakarak yazılır, bakmadan söylenir. Yazılanlar kendiliğinden seslendirilir.
 10. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
 
 ---
@@ -123,9 +123,12 @@
 
 ### Metin ezberi nasıl çalışır?
 
-- "Yeni grup → Şiir ya da metin". Her kıta bir bölümdür ve arkası boş bir kart olarak saklanır; eşitleme, yedek ve istatistik kartlardaki gibi çalışır. 6 satırdan uzun kıtalar dörder satıra, 12 kelimeden uzun satırlar parçalara bölünür.
+- "Yeni grup → Şiir". Her kıta bir bölümdür ve arkası boş bir kart olarak saklanır; eşitleme, yedek ve istatistik kartlardaki gibi çalışır. 6 satırdan uzun kıtalar dörder satıra, 12 kelimeden uzun satırlar parçalara bölünür.
 - Bir bölümün adımları: her satır kelime kelime büyür (yalnızca yeni kelime açık), satır bitince baştan o satıra kadar ezberden yazılır. 2. bölümden sonra metin baştan buraya kadar bir kez daha yazılır.
 - Büyük harf, noktalama ve harf işaretleri (ö/o, ı/i) önemsizdir. Yanlış kelime ya da "Kelimeyi göster", ezberden yazılan adımda "Bilemedim" sayılır. Geçilen adım kaydedilmez.
+- "Yeni grup → Düz metin". Her paragraf bir bölümdür; 60 kelimeden uzunu cümle sonundan bölünür. Adımlar: sesli oku, bakarak yaz, iki kez daha oku, bakmadan söyle. Yalnızca sonuncusu kaydedilir. Tür sonradan değiştirilebilir (`prose`).
+- Ses: yazılan her kelime okunur; satır ve bölüm bitince tamamı okunur. Hızlı yazınca kelimeler birikir ve birlikte okunur, yeni kelime uzun okumayı keser. "Ses açık" düğmesi bu cihaz için kapatır.
+- Kısayollar: yazarken ↓ dinle, → kelimeyi göster, Ctrl+Enter adımı geç. Okurken kartlardakiler: boşluk, ←, →, D.
 - Kod: `src/lib/recite.ts`, `src/components/recite-view.tsx`.
 
 ### Sayfalar
@@ -139,7 +142,7 @@
 | `/api/magaza` | Mağaza listesi; `?id=...` ile tek grup, kartlarıyla |
 | `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
 | `/api/esitle` | Eşitleme API'si |
-| `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar; metinde `&bolum=2` ya da `&bolum=hepsi`) |
+| `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar; metinde `&bolum=2`, `&bolum=hepsi`) |
 
 Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu, PWA'yı kolaylaştırır.
 
@@ -147,7 +150,7 @@ Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu
 
 ```ts
 type Card = { id: string; front: string; back: string; answers?: number[]; edited?: number }; // cevaplar saniye, "Bilemedim" eksi
-type Group = { id: string; name: string; lang?: string; edited?: number; cards: Card[] };
+type Group = { id: string; name: string; lang?: string; prose?: boolean; edited?: number; cards: Card[] };
 type Data = { version: 1; groups: Group[]; deleted?: Record<string, number> };
 ```
 

@@ -5,8 +5,10 @@ import {
   canSpeak,
   dismissSpeechError,
   languageName,
+  readAutoSpeech,
   readSpeech,
   serverSpeech,
+  setAutoSpeech,
   speak,
   speechKey,
   subscribeSpeech,
@@ -24,6 +26,29 @@ export function useCanSpeak(lang: string | null): boolean {
 }
 
 const useSpeech = () => useSyncExternalStore(subscribeSpeech, readSpeech, serverSpeech);
+
+export const useAutoSpeech = () =>
+  useSyncExternalStore(subscribeSpeech, readAutoSpeech, () => true);
+
+/** Yazılanların kendiliğinden okunmasını açıp kapatır. */
+export function AutoSpeechToggle() {
+  const on = useAutoSpeech();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label="Yazdıkça seslendir"
+      title="Yazdıkça seslendir"
+      className={`${buttonStyles.secondary} shrink-0 ${on ? "" : "text-muted!"}`}
+      // Yazı alanı odağını kaybetmesin.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => setAutoSpeech(!on)}
+    >
+      <Icon name={on ? "volume" : "mute"} className="size-4.5" /> {on ? "Ses açık" : "Ses kapalı"}
+    </button>
+  );
+}
 
 /** Ses simgesi; kendi metni okunurken yanıp söner, böylece dokunuşun alındığı belli olur. */
 export function SpeakIcon({ texts, className }: { texts: string[]; className: string }) {

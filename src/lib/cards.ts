@@ -15,6 +15,8 @@ export type Group = {
   name: string;
   /** Ön yüzlerin okunacağı dil ("fr-FR"). "" kapalı, yoksa hiç seçilmemiş. */
   lang?: string;
+  /** Metin gruplarında: düz metin. Yoksa şiir gibi, satır satır ezberlenir. */
+  prose?: boolean;
   edited?: number;
   cards: Card[];
 };
@@ -58,10 +60,11 @@ function parseCard(value: unknown): Card | null {
 
 function parseGroup(value: unknown): Group | null {
   if (!isRecord(value)) return null;
-  const { id, name, lang, edited, cards } = value;
+  const { id, name, lang, prose, edited, cards } = value;
   if (typeof id !== "string" || !id) return null;
   if (typeof name !== "string" || !Array.isArray(cards)) return null;
   if (lang !== undefined && typeof lang !== "string") return null;
+  if (prose !== undefined && typeof prose !== "boolean") return null;
   if (edited !== undefined && !isTime(edited)) return null;
   const parsed = cards.map(parseCard);
   if (parsed.some((card) => card === null)) return null;
@@ -69,6 +72,7 @@ function parseGroup(value: unknown): Group | null {
     id,
     name,
     ...(lang !== undefined && { lang }),
+    ...(prose !== undefined && { prose }),
     ...(edited !== undefined && { edited: edited as number }),
     cards: parsed as Card[],
   };
@@ -121,7 +125,7 @@ export function addGroup(data: Data, group: Group): Data {
 export function updateGroup(
   data: Data,
   groupId: string,
-  changes: Pick<Group, "name" | "lang">,
+  changes: Pick<Group, "name" | "lang" | "prose">,
   now: number = Date.now(),
 ): Data {
   return changeGroup(data, groupId, (group) => ({ ...group, ...changes, edited: now }));

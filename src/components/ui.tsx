@@ -20,6 +20,18 @@ export const iconButtonStyles =
 export const fieldStyles =
   "w-full min-w-0 rounded-lg border border-line bg-paper px-3 py-2.5 text-base text-ink placeholder:text-muted";
 
+/** Klavye ipucu; yalnızca fare kullanılan cihazlarda görünür. */
+export function Key({ children }: { children: string }) {
+  return (
+    <kbd
+      aria-hidden
+      className="hidden rounded border border-current/40 px-1.5 font-sans text-xs pointer-fine:inline"
+    >
+      {children}
+    </kbd>
+  );
+}
+
 /** Klasör renginin sırası; globals.css'teki data-tone değerleriyle eşleşir. */
 export function toneOf(index: number) {
   return Math.max(index, 0) % 5;

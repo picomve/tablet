@@ -105,10 +105,55 @@ export function dismissSpeechError() {
   if (state.status === "failed") setState(IDLE);
 }
 
+const AUTO_KEY = "tablet:auto-speech";
+
+/** Metin yazılırken kelimeler kendiliğinden okunsun mu? Kapatılmadıysa açık. */
+export function readAutoSpeech(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoSpeech(on: boolean) {
+  try {
+    if (on) window.localStorage.removeItem(AUTO_KEY);
+    else window.localStorage.setItem(AUTO_KEY, "off");
+  } catch {
+    return;
+  }
+  if (!on) stopSpeech();
+  listeners.forEach((listener) => listener());
+}
+
+/** Yazılan kelime okunurken yazılan yeni kelimeler. Başka bir şey okunurken null. */
+let typed: string[] | null = null;
+
+/** Yazılan kelimeyi okur. Önceki kelimeyi kesmez, birikenler o bitince birlikte okunur. */
+export function speakTyped(word: string, lang: string) {
+  if (state.status === "failed") return;
+  if (typed && state.status !== "idle") {
+    typed.push(word);
+    return;
+  }
+  speak([word], lang);
+  typed = [];
+}
+
+export function stopSpeech() {
+  const engine = synth();
+  if (!engine || state.status === "idle" || state.status === "failed") return;
+  typed = null;
+  setState(IDLE);
+  stopThen(engine, () => {});
+}
+
 /** Verilen metinleri sırayla okur; önceki okuma kesilir. */
 export function speak(texts: string[], lang: string) {
   const engine = synth();
   if (!engine) return;
+  typed = null;
   const key = speechKey(texts);
   const voices = engine.getVoices();
   if (!navigator.onLine && voices.length > 0 && !pickVoice(voices, lang, false)) {
@@ -175,6 +220,7 @@ function play(
     clearTimeout(timer);
     current = [];
     setState(IDLE);
+    if (typed?.length) speakTyped(typed.join(" "), lang);
   };
   utterances.forEach((utterance) => engine.speak(utterance));
   timer = setTimeout(() => fail("no-response"), START_TIMEOUT);
