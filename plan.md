@@ -69,7 +69,7 @@
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
 7. ~~**Mağaza**~~ Yapıldı: hazır gruplar veritabanında durur, "Ekle" deyince cihaza iner. İlk içerik Fransızca ve İsveççe: 50 ve 250 fiil, 200 ve 1000 kelime.
 8. ~~**Kısa turlar**~~ Yapıldı: 20'den büyük gruplar 20'şer kartla oynanır, kartları uygulama seçer. Grubun tamamı da oynatılabilir.
-9. **Şiir ve metin ezberi (fikir):** Satır satır ilerleyen ayrı bir çalışma biçimi.
+9. ~~**Şiir ve metin ezberi**~~ Yapıldı: metin yapıştırılır, kelime kelime büyüyerek yazılır, satırlar 1, 1+2, 1+2+3… diye eklenir.
 10. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
 
 ---
@@ -121,6 +121,13 @@
 - Kalan yer, grup sırasıyla yeni kartlarındır. Yeni kart bitince tur zorlanılanlar ve bilinenlerle dolar.
 - Seçilen kartlar karışık sırayla gelir. Seçim: `src/lib/play.ts` içindeki `shortRound`.
 
+### Metin ezberi nasıl çalışır?
+
+- "Yeni grup → Şiir ya da metin". Her kıta bir bölümdür ve arkası boş bir kart olarak saklanır; eşitleme, yedek ve istatistik kartlardaki gibi çalışır. 6 satırdan uzun kıtalar dörder satıra, 12 kelimeden uzun satırlar parçalara bölünür.
+- Bir bölümün adımları: her satır kelime kelime büyür (yalnızca yeni kelime açık), satır bitince baştan o satıra kadar ezberden yazılır. 2. bölümden sonra metin baştan buraya kadar bir kez daha yazılır.
+- Büyük harf, noktalama ve harf işaretleri (ö/o, ı/i) önemsizdir. Yanlış kelime ya da "Kelimeyi göster", ezberden yazılan adımda "Bilemedim" sayılır. Geçilen adım kaydedilmez.
+- Kod: `src/lib/recite.ts`, `src/components/recite-view.tsx`.
+
 ### Sayfalar
 
 | Adres | İçerik |
@@ -132,7 +139,7 @@
 | `/api/magaza` | Mağaza listesi; `?id=...` ile tek grup, kartlarıyla |
 | `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
 | `/api/esitle` | Eşitleme API'si |
-| `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
+| `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar; metinde `&bolum=2` ya da `&bolum=hepsi`) |
 
 Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu, PWA'yı kolaylaştırır.
 

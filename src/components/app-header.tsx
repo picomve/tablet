@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isText } from "@/lib/recite";
 import { APP_NAME } from "@/lib/site";
 import { useStore } from "@/lib/store";
 import { BackupDialog } from "./backup";
@@ -19,10 +20,13 @@ export function AppHeader() {
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const groups = state.status === "ready" ? state.data.groups : null;
 
+  // Metinlere kart eklenmez; onlar tek parça düzenlenir.
+  const cardGroups = groups?.filter((group) => !isText(group)) ?? [];
+
   function openCardDialog() {
     // Bir grubun içindeyken o grup seçili gelir.
     const id = new URLSearchParams(window.location.search).get("id");
-    setOpen({ kind: "card", groupId: groups?.find((g) => g.id === id)?.id });
+    setOpen({ kind: "card", groupId: cardGroups.find((g) => g.id === id)?.id });
   }
 
   return (
@@ -78,7 +82,7 @@ export function AppHeader() {
         />
       )}
       {groups && open?.kind === "card" && (
-        <CardDialog groups={groups} groupId={open.groupId} onClose={() => setOpen(null)} />
+        <CardDialog groups={cardGroups} groupId={open.groupId} onClose={() => setOpen(null)} />
       )}
     </header>
   );

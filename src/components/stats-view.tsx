@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { Card, Group } from "@/lib/cards";
 import { playHref } from "@/lib/play";
+import { isText } from "@/lib/recite";
 import {
   answerCount,
   periods,
@@ -271,11 +272,13 @@ const SHOWN = 10;
 
 function Struggling({ group }: { group: Group }) {
   const cards = strugglingCards(group.cards);
+  const text = isText(group);
+  const unit = text ? "bölüm" : "kart";
   return (
     <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">En çok zorlandıkların</h2>
-        {cards.length > 0 && (
+        {cards.length > 0 && !text && (
           <Link href={`/oyna?id=${group.id}&zor=1`} className={buttonStyles.primary}>
             <Icon name="play" className="size-4" /> Zorlandıklarımı oynat ({cards.length})
           </Link>
@@ -283,8 +286,8 @@ function Struggling({ group }: { group: Group }) {
       </div>
       <p className="mt-2 text-sm text-muted">
         {cards.length > 0
-          ? "Son 5 cevabının en az yarısını bilemediğin kartlar. Bildikçe listeden çıkarlar."
-          : "Şu an zorlandığın kart yok."}
+          ? `Son 5 cevabının en az yarısını bilemediğin ${text ? "bölümler" : "kartlar"}. Bildikçe listeden çıkarlar.`
+          : `Şu an zorlandığın ${unit} yok.`}
       </p>
       {cards.length > 0 && (
         <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
@@ -305,7 +308,7 @@ function Struggling({ group }: { group: Group }) {
         </ul>
       )}
       {cards.length > SHOWN && (
-        <p className="mt-2 text-sm text-muted">ve {cards.length - SHOWN} kart daha</p>
+        <p className="mt-2 text-sm text-muted">ve {cards.length - SHOWN} {unit} daha</p>
       )}
     </section>
   );

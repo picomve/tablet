@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
 import { playHref } from "@/lib/play";
+import { isText } from "@/lib/recite";
 import { Icon } from "./icons";
 import { InstallCard } from "./install";
 import { DailyActivity } from "./stats-view";
@@ -103,7 +104,9 @@ function Folder({ group, tone }: { group: Group; tone: number }) {
               {group.name}
             </Link>
           </h3>
-          <p className="shrink-0 text-sm text-muted">{group.cards.length} kart</p>
+          <p className="shrink-0 text-sm text-muted">
+            {group.cards.length} {isText(group) ? "bölüm" : "kart"}
+          </p>
         </div>
       </div>
     </li>

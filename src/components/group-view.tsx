@@ -6,11 +6,13 @@ import { useState, type ReactNode } from "react";
 import { deleteCard, deleteGroup, groupLang, type Card, type Group } from "@/lib/cards";
 import { verbForms, type VerbForm } from "@/lib/french-verbs";
 import { playHref, ROUND_SIZE } from "@/lib/play";
+import { isText } from "@/lib/recite";
 import { strugglingCards, successRate, tally } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
 import { CardDialog, GroupDialog } from "./dialogs";
 import { GroupBand } from "./group-band";
 import { Icon } from "./icons";
+import { TextParts } from "./recite-view";
 import { SpeakIconButton, useCanSpeak, VoiceNotice } from "./speech";
 import { tallyText } from "./stats-view";
 import { StoreGate } from "./store-gate";
@@ -85,6 +87,7 @@ function GroupScreen({
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const close = () => setOpen(null);
   const hasCards = group.cards.length > 0;
+  const text = isText(group);
   const long = group.cards.length > ROUND_SIZE;
   const rate = successRate(tally(group.cards));
   const struggling = strugglingCards(group.cards).length;
@@ -102,7 +105,7 @@ function GroupScreen({
         <button
           className={`${iconButtonStyles} hover:bg-surface`}
           aria-label="Grubu düzenle"
-          title="Adı ve seslendirme"
+          title={text ? "Adı, metni ve seslendirme" : "Adı ve seslendirme"}
           onClick={() => setOpen({ kind: "rename" })}
         >
           <Icon name="pencil" />
@@ -118,46 +121,49 @@ function GroupScreen({
       </GroupBand>
 
       <main className="page-width py-7">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <div className="flex items-baseline gap-3">
-            <h2 className="text-2xl font-semibold tracking-tight">Grup kartları</h2>
-            <p className="text-sm text-muted">
-              {group.cards.length} kart{rate !== null && ` · %${rate} bildin`}
-            </p>
-          </div>
-          {hasCards && (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/istatistik?id=${group.id}`}
-                className={buttonStyles.secondary}
-              >
-                <Icon name="chart" className="size-4" /> İstatistikler
-              </Link>
-              {struggling > 0 && (
+        {text && <TextParts group={group} />}
+        {!text && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-2xl font-semibold tracking-tight">Grup kartları</h2>
+              <p className="text-sm text-muted">
+                {group.cards.length} kart{rate !== null && ` · %${rate} bildin`}
+              </p>
+            </div>
+            {hasCards && (
+              <div className="flex flex-wrap gap-2">
                 <Link
-                  href={`/oyna?id=${group.id}&zor=1`}
+                  href={`/istatistik?id=${group.id}`}
                   className={buttonStyles.secondary}
                 >
-                  Zorlandıklarımı oynat ({struggling})
+                  <Icon name="chart" className="size-4" /> İstatistikler
                 </Link>
-              )}
-              <Link
-                href={`/oyna?id=${group.id}&karistir=1`}
-                className={buttonStyles.secondary}
-              >
-                <Icon name="shuffle" className="size-4" /> Karıştırarak oynat
-              </Link>
-              {long && (
-                <Link href={`/oyna?id=${group.id}`} className={buttonStyles.secondary}>
-                  Hepsini oynat
+                {struggling > 0 && (
+                  <Link
+                    href={`/oyna?id=${group.id}&zor=1`}
+                    className={buttonStyles.secondary}
+                  >
+                    Zorlandıklarımı oynat ({struggling})
+                  </Link>
+                )}
+                <Link
+                  href={`/oyna?id=${group.id}&karistir=1`}
+                  className={buttonStyles.secondary}
+                >
+                  <Icon name="shuffle" className="size-4" /> Karıştırarak oynat
                 </Link>
-              )}
-              <Link href={playHref(group)} className={buttonStyles.primary}>
-                <Icon name="play" className="size-4" /> {long ? `${ROUND_SIZE} kart oyna` : "Oynat"}
-              </Link>
-            </div>
-          )}
-        </div>
+                {long && (
+                  <Link href={`/oyna?id=${group.id}`} className={buttonStyles.secondary}>
+                    Hepsini oynat
+                  </Link>
+                )}
+                <Link href={playHref(group)} className={buttonStyles.primary}>
+                  <Icon name="play" className="size-4" /> {long ? `${ROUND_SIZE} kart oyna` : "Oynat"}
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
         {saveError ?? deleteError}
         {hasCards && (
           <div className="mt-4 empty:hidden">
@@ -165,7 +171,7 @@ function GroupScreen({
           </div>
         )}
 
-        {hasCards ? (
+        {text ? null : hasCards ? (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {group.cards.map((card, index) => (
               <CardTile
@@ -217,7 +223,7 @@ function GroupScreen({
           }}
         >
           <p>
-            İçindeki {group.cards.length} kart ve cevap geçmişi de silinir. Bu işlem geri
+            İçindeki {group.cards.length} {text ? "bölüm" : "kart"} ve cevap geçmişi de silinir. Bu işlem geri
             alınamaz.
           </p>
         </ChoiceDialog>

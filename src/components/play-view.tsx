@@ -15,11 +15,13 @@ import {
   startRound,
 } from "@/lib/play";
 import { speak } from "@/lib/speech";
+import { isText } from "@/lib/recite";
 import { strugglingCards } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
 import { GroupBand } from "./group-band";
 import { GroupMissing } from "./group-view";
 import { Icon } from "./icons";
+import { ReciteSession } from "./recite-view";
 import { SpeakIcon, useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, toneOf, useSave } from "./ui";
@@ -45,6 +47,17 @@ export function PlayView() {
       {(data) => {
         const index = data.groups.findIndex((g) => g.id === id);
         if (index < 0) return <GroupMissing />;
+        if (isText(data.groups[index])) {
+          const part = params.get("bolum");
+          return (
+            <ReciteSession
+              key={`${id}:${part}`}
+              group={data.groups[index]}
+              tone={toneOf(index)}
+              start={part}
+            />
+          );
+        }
         return (
           <Session
             key={`${id}:${mode}`}
