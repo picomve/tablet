@@ -13,16 +13,18 @@ import {
   wholeStep,
   type Step,
 } from "@/lib/recite";
+import { dayLabel, dueCards, nextReview } from "@/lib/review";
 import { speak, speakTyped, stopSpeech } from "@/lib/speech";
 import { tally } from "@/lib/stats";
 import { GroupBand } from "./group-band";
 import { Icon } from "./icons";
+import { TextReviews } from "./reviews";
 import { AutoSpeechToggle, SpeakIcon, SpeechError, useAutoSpeech, useCanSpeak } from "./speech";
 import { tallyText } from "./stats-view";
 import { buttonStyles, fieldStyles, Key, useSave } from "./ui";
 
-/** Bölüm sırası ya da metnin tamamı. */
-type Target = number | "whole";
+/** Bölüm sırası, metnin tamamı ya da tekrar günü gelen bölümler. */
+type Target = number | "whole" | "due";
 
 /** Grup sayfasının metin hali: bölümler ve nereden devam edileceği. */
 export function TextParts({ group }: { group: Group }) {
@@ -79,6 +81,7 @@ export function TextParts({ group }: { group: Group }) {
           </li>
         ))}
       </ol>
+      <TextReviews group={group} />
     </>
   );
 }
@@ -90,26 +93,30 @@ export function ReciteSession({
 }: {
   group: Group;
   tone: number;
-  /** Adresteki bölüm: "1", "2"… ya da "hepsi". Yoksa kalınan yer. */
+  /** Adresteki bölüm: "1", "2"…, "hepsi" ya da "tekrar". Yoksa kalınan yer. */
   start: string | null;
 }) {
   // Çalışırken başka cihazdan gelen değişiklik adımları kaydırmasın.
   const [cards] = useState(group.cards);
+  const [due] = useState(() => dueCards(cards, new Date()));
   const [target, setTarget] = useState<Target>(() => {
-    if (start === "hepsi") return "whole";
+    if (start === "tekrar" && due.length > 0) return "due";
+    if (start === "hepsi" || start === "tekrar") return "whole";
     const index = start === null ? nextPart(cards) : Number(start) - 1;
     return index in cards ? index : start === null ? "whole" : 0;
   });
   const [run, setRun] = useState(0);
   const { prose } = group;
   const steps =
-    target === "whole"
-      ? prose
-        ? reviewSteps(cards, cards, prose)
-        : [wholeStep(cards, "Baştan sona")]
-      : prose
-        ? proseSteps(cards[target])
-        : partSteps(cards, target);
+    target === "due"
+      ? reviewSteps(cards, due, prose)
+      : target === "whole"
+        ? prose
+          ? reviewSteps(cards, cards, prose)
+          : [wholeStep(cards, "Baştan sona")]
+        : prose
+          ? proseSteps(cards[target])
+          : partSteps(cards, target);
   const [index, setIndex] = useState(0);
   /** Bu çalışmada ezberden yazarken takılınan bölümler. */
   const [missed, setMissed] = useState<string[]>([]);
@@ -138,8 +145,10 @@ export function ReciteSession({
     setIndex(index + 1);
   }
 
-  const name = target === "whole" ? "Metnin tamamı" : `${target + 1}. bölüm`;
+  const name =
+    target === "whole" ? "Metnin tamamı" : target === "due" ? "Tekrar" : `${target + 1}. bölüm`;
   const next = typeof target === "number" && target + 1 < cards.length ? target + 1 : null;
+  const studied = typeof target === "number" ? [cards[target]] : target === "due" ? due : cards;
   return (
     <>
       <GroupBand
@@ -167,6 +176,9 @@ export function ReciteSession({
           <Done
             name={name}
             missed={missed.length > 0}
+            review={nextReview(
+              group.cards.filter((card) => studied.some(({ id }) => id === card.id)),
+            )}
             next={next}
             groupId={group.id}
             onNext={go}
@@ -552,6 +564,7 @@ function Typing({
 function Done({
   name,
   missed,
+  review,
   next,
   groupId,
   onNext,
@@ -561,6 +574,8 @@ function Done({
 }: {
   name: string;
   missed: boolean;
+  /** Çalışılan bölümlerin en yakın tekrar günü. */
+  review: Date | null;
   next: number | null;
   groupId: string;
   onNext: (part: number) => void;
@@ -568,6 +583,7 @@ function Done({
   onWhole?: () => void;
   wholeLabel: string;
 }) {
+  const [now] = useState(() => new Date());
   const actions = useRef<HTMLDivElement>(null);
   // Enter ile devam edilsin.
   useLayoutEffect(() => actions.current?.querySelector<HTMLElement>("button, a")?.focus(), []);
@@ -589,6 +605,7 @@ function Done({
           {missed
             ? "Takıldığın yer oldu. Bir kez daha denemek iyi gelir."
             : "Hiç takılmadın."}
+          {review && ` Sıradaki tekrar ${dayLabel(review, now)}.`}
         </p>
       </div>
       <div ref={actions} className="flex flex-wrap gap-2">
