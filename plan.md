@@ -73,6 +73,10 @@
 10. ~~**Metin tekrarları**~~ Yapıldı: 1, 3, 7, 14, 30, 60, 120 gün arayla; ana sayfada ve metnin altında "Tekrarlar".
 11. ~~**Kapalıyken bildirim**~~ Yapıldı: tekrar günü gelince sabah 9 gibi, uygulama kapalıyken de bildirim gelir.
 12. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
+13. **Kendi MCP sunucumuz (fikir):** Yapay zekayla konuşarak grup ve kart oluşturma ("bana 30 İtalyanca yemek kelimesi hazırla"). Claude gibi MCP destekleyen uygulamalar bağlanır.
+   - İlk araçlar: grupları listele, grup oluştur, kart ekle, şiir ya da metin ekle. Silme başta olmasın.
+   - Kartlar cihazda durduğu için eşitleme açık olmalı: sunucu eşitlenen kitaplığa yazar, cihazlar bir sonraki eşitlemede alır.
+   - Düşünülecek: bağlanırken kimlik. Eşitleme anahtarı bütün kartlara erişim verir; yapay zekaya ayrı, iptal edilebilen bir anahtar vermek daha güvenli.
 
 ---
 
