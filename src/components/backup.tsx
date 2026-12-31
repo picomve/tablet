@@ -102,7 +102,7 @@ export function Backup({ data }: { data: Data }) {
   }
 
   return (
-    <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line py-6">
+    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
       <div className="max-w-lg text-sm">
         <h2 className="font-semibold">Yedek</h2>
         <p className="mt-1 text-muted">
@@ -116,6 +116,6 @@ export function Backup({ data }: { data: Data }) {
         </button>
         <ImportButton current={data} />
       </div>
-    </footer>
+    </section>
   );
 }

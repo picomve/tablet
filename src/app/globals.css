@@ -2,6 +2,10 @@
 
 :root {
   color-scheme: light dark;
+}
+
+/* Paletler; seçenek listesi src/lib/palette.ts içinde. */
+[data-palette="yesil"] {
   --paper: #f7f6f1;
   --surface: #fffefb;
   --back: #f0ede5;
@@ -38,7 +42,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  [data-palette="yesil"] {
     --paper: #121a17;
     --surface: #1b2521;
     --back: #222e29;
@@ -70,6 +74,77 @@
   [data-tone="4"] {
     --tone: #223640;
     --tone-tab: #325160;
+  }
+}
+
+/* Siyah-beyaz: hiçbir renk yok, klasörler gri tonlarıyla ayrılır. */
+[data-palette="siyah-beyaz"] {
+  --paper: #fafafa;
+  --surface: #ffffff;
+  --back: #f2f2f2;
+  --ink: #0a0a0a;
+  --muted: #525252;
+  --line: #d9d9d9;
+  --soft: #ececec;
+  --accent: #0a0a0a;
+  --on-accent: #ffffff;
+  --miss: #0a0a0a;
+  --know: #0a0a0a;
+}
+[data-palette="siyah-beyaz"] [data-tone="0"] {
+  --tone: #ececec;
+  --tone-tab: #d4d4d4;
+}
+[data-palette="siyah-beyaz"] [data-tone="1"] {
+  --tone: #dedede;
+  --tone-tab: #c2c2c2;
+}
+[data-palette="siyah-beyaz"] [data-tone="2"] {
+  --tone: #f3f3f3;
+  --tone-tab: #dfdfdf;
+}
+[data-palette="siyah-beyaz"] [data-tone="3"] {
+  --tone: #d6d6d6;
+  --tone-tab: #b8b8b8;
+}
+[data-palette="siyah-beyaz"] [data-tone="4"] {
+  --tone: #e6e6e6;
+  --tone-tab: #cbcbcb;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-palette="siyah-beyaz"] {
+    --paper: #0a0a0a;
+    --surface: #161616;
+    --back: #1f1f1f;
+    --ink: #f5f5f5;
+    --muted: #b3b3b3;
+    --line: #363636;
+    --soft: #2a2a2a;
+    --accent: #ffffff;
+    --on-accent: #0a0a0a;
+    --miss: #f5f5f5;
+    --know: #f5f5f5;
+  }
+  [data-palette="siyah-beyaz"] [data-tone="0"] {
+    --tone: #242424;
+    --tone-tab: #3a3a3a;
+  }
+  [data-palette="siyah-beyaz"] [data-tone="1"] {
+    --tone: #2f2f2f;
+    --tone-tab: #484848;
+  }
+  [data-palette="siyah-beyaz"] [data-tone="2"] {
+    --tone: #1c1c1c;
+    --tone-tab: #303030;
+  }
+  [data-palette="siyah-beyaz"] [data-tone="3"] {
+    --tone: #383838;
+    --tone-tab: #525252;
+  }
+  [data-palette="siyah-beyaz"] [data-tone="4"] {
+    --tone: #292929;
+    --tone-tab: #404040;
   }
 }
 
@@ -107,7 +182,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(18 30 25 / 0.35);
+    background: rgb(0 0 0 / 0.35);
   }
 }
 

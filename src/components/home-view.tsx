@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
 import { Backup } from "./backup";
 import { Icon } from "./icons";
+import { PalettePicker } from "./palette-picker";
 import { StoreGate } from "./store-gate";
 import { toneOf } from "./ui";
 
@@ -50,7 +51,10 @@ function Home({ data }: { data: Data }) {
         )}
       </section>
 
-      <Backup data={data} />
+      <footer className="mt-auto grid gap-6 border-t border-line py-6">
+        <PalettePicker />
+        <Backup data={data} />
+      </footer>
     </main>
   );
 }

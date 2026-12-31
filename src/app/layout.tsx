@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { DEFAULT_PALETTE, paletteScript } from "@/lib/palette";
 import { APP_NAME } from "@/lib/site";
 import "./globals.css";
 
@@ -23,7 +24,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className={`${inter.variable} h-full antialiased`}>
+    <html
+      lang="tr"
+      data-palette={DEFAULT_PALETTE}
+      className={`${inter.variable} h-full antialiased`}
+      // Aşağıdaki betik data-palette değerini React'ten önce değiştirebilir.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
