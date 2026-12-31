@@ -1,0 +1,125 @@
+# Tablet: Plan
+
+> Durum: **onaylandı** (1 Ocak 2027). Uygulama hazır ve GitHub'da. Saklama: localStorage. Yedekleme ve üç öneri dahil.
+
+## Amaç
+
+Önü ve arkası olan kartlarla ezber yapmak: öne bak, arkasını tahmin et, kontrol et, ezberleyene kadar tekrarla.
+İlk kullanım: en çok kullanılan Fransızca fiiller ve kelimeler. İlk kullanıcı: sen.
+
+"Tablet" geçici bir isim. Kodda tek bir yerde duracak, sonradan kolayca değişecek.
+
+---
+
+## ŞİMDİ yapılacaklar
+
+### 1. Kurulum
+- [x] Next.js 16 (App Router), TypeScript, Tailwind CSS 4
+- [x] Git deposunu başlatma ve ilk commit
+
+### 2. Kalıcı saklama
+- [x] Kartları ve grupları localStorage'da tutma
+- [x] Site ilk açıldığında örnek Fransızca grupları yükleme (silersen geri gelmez)
+- [x] İki sekme aynı anda açıkken birinin diğerinin kartlarını silmemesi
+- [x] Kayıtlı veri bozulursa üzerine yazmama, anlaşılır bir hata gösterme
+- [x] Yedeği dosya olarak indirme ve geri yükleme
+
+### 3. Gruplar ve kartlar
+- [x] Grup oluşturma, adını değiştirme, silme
+- [x] Gruba kart ekleme, kartı düzenleme, silme
+- [x] Arka arkaya hızlı kart ekleme: ön, arka, Enter, sıradaki kart
+- [x] Silmeden önce onay sorma
+
+### 4. Oynatma
+- [x] Kartları sırayla gösterme ve ilerlemeyi belirtme (örneğin 3 / 50)
+- [x] "Arkasını göster" ile kartın dönmesi, ardından sonraki karta geçme
+- [x] Arkayı görünce "Bildim" veya "Bilemedim" deme; tur sonunda sadece bilemediklerini tekrar oynama
+- [x] Kartları karıştırma seçeneği (hep aynı sırada olunca kelimeyi değil sırayı ezberlersin)
+- [x] Klavye kısayolları (boşluk: çevir, ok tuşları: cevapla)
+
+### 5. Örnek içerik
+- [x] "Fransızca Fiiller": 50 yaygın fiil (ön: *être*, arka: *olmak*)
+- [x] "Fransızca Kelimeler": 50 yaygın kelime (ön: *la maison*, arka: *ev*)
+
+### 6. Görünüm
+- [x] Modern ve sade, Türkçe arayüz
+- [x] Telefon ve bilgisayar ekranına uyum
+- [x] Açık ve koyu tema (cihazın ayarına göre)
+
+### 7. Kontrol
+- [x] Saklama ve oynatma mantığı için otomatik testler
+- [x] Tarayıcıda deneme: kart ekle, siteyi kapatıp aç, kart duruyor mu? Yedek indirilip geri yükleniyor mu?
+- [x] Hatasız production build
+
+### 8. GitHub
+- [x] GitHub'da herkese açık repo oluşturma
+- [x] Commitleri pushlama
+
+---
+
+## SONRA yapılacaklar
+
+1. **Vercel'de yayınlama:** GitHub reposunu bağlayınca her push otomatik yayınlanır.
+2. **PWA:** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
+3. **Alan adı:** İstersen. Kartlar site adresine bağlı saklandığı için adres değişirse yedekle taşımak gerekir.
+4. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
+
+---
+
+## Teknik kararlar
+
+### Kartlar nerede saklanacak?
+
+| Seçenek | Her tarayıcıda aynı kartlar | Vercel'de ve telefonda çalışır | İnternetsiz (PWA) |
+|---|---|---|---|
+| **localStorage (seçim)** | Hayır | Evet | Kolay |
+| Bilgisayarda dosya | Aynı bilgisayarda evet | Hayır | Zor |
+| Cookie | Hayır | Evet, ama tanesi yaklaşık 4 KB | Uygun değil |
+| Veritabanı | Evet | Evet | Ek iş gerekir |
+
+### localStorage'ın sınırları
+
+- Her tarayıcının ve cihazın kartları ayrıdır. Gizli sekme boş (örnek kartlarla) başlar.
+- Tarayıcı verileri temizlenirse kartlar silinir. Arada yedek indirmek iyi olur.
+- `localhost`'ta eklenen kartlar Vercel'deki siteye kendiliğinden geçmez, yedekle taşınır.
+
+Saklama kodu tek bir yerde durur. Veritabanına geçerken ekranları yeniden yazmayız.
+
+### Sayfalar
+
+| Adres | İçerik |
+|---|---|
+| `/` | Gruplar, yedekleme |
+| `/grup?id=...` | Gruptaki kartlar, ekleme ve düzenleme |
+| `/oyna?id=...` | Oynatma ekranı |
+
+Bütün sayfalar statik, sunucu kodu yok. Bu, PWA'yı kolaylaştırır.
+
+### Veri yapısı
+
+```ts
+type Card = { id: string; front: string; back: string };
+type Group = { id: string; name: string; cards: Card[] };
+type Data = { version: 1; groups: Group[] };
+```
+
+### Oynatma ekranı taslağı
+
+```
+  ← Fransızca Fiiller            3 / 50
+  ━━━━──────────────────────────────────
+
+        ┌──────────────────────┐
+        │                      │
+        │         être         │
+        │                      │
+        └──────────────────────┘
+
+            [ Arkasını göster ]
+
+  Arka açılınca:  [ Bilemedim ]  [ Bildim ]
+```
+
+## Kapsam dışı (şimdilik)
+
+Kullanıcı hesabı, resimli veya sesli kart, istatistikler, hatırlatma bildirimleri, başkalarıyla paylaşma.
