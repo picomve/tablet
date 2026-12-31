@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { countCards, mergeData, parseData, type Data } from "@/lib/cards";
 import { replaceAll, update } from "@/lib/store";
-import { buttonStyles, ChoiceDialog } from "./ui";
+import { buttonStyles, ChoiceDialog, Modal } from "./ui";
 
 export function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -92,7 +92,7 @@ export function ImportButton({ current }: { current: Data | null }) {
   );
 }
 
-export function Backup({ data }: { data: Data }) {
+export function BackupDialog({ data, onClose }: { data: Data; onClose: () => void }) {
   function onExport() {
     const now = new Date();
     const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
@@ -102,20 +102,22 @@ export function Backup({ data }: { data: Data }) {
   }
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-      <div className="max-w-lg text-sm">
-        <h2 className="font-semibold">Yedek</h2>
-        <p className="mt-1 text-muted">
-          Kartların yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini temizlersen
-          silinir. Yedekle koruyabilir, başka bir cihaza taşıyabilirsin.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button className={buttonStyles.secondary} onClick={onExport}>
+    <Modal
+      title="Yedek"
+      description="Kartların yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini temizlersen silinir. Yedekle koruyabilir, başka bir cihaza taşıyabilirsin."
+      onClose={onClose}
+    >
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button data-autofocus className={buttonStyles.primary} onClick={onExport}>
           Yedeği indir
         </button>
         <ImportButton current={data} />
       </div>
-    </section>
+      <div className="mt-6 flex justify-end">
+        <button className={buttonStyles.secondary} onClick={onClose}>
+          Kapat
+        </button>
+      </div>
+    </Modal>
   );
 }

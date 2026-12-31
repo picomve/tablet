@@ -89,7 +89,7 @@ Saklama kodu tek bir yerde durur. Veritabanına geçerken ekranları yeniden yaz
 
 | Adres | İçerik |
 |---|---|
-| `/` | Gruplar, yedekleme |
+| `/` | Gruplar (yedekleme üst barda) |
 | `/grup?id=...` | Gruptaki kartlar, ekleme ve düzenleme |
 | `/oyna?id=...` | Oynatma ekranı |
 

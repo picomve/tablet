@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_NAME } from "@/lib/site";
 import { useStore } from "@/lib/store";
+import { BackupDialog } from "./backup";
 import { CardDialog, GroupDialog } from "./dialogs";
 import { Icon } from "./icons";
 import { ThemeToggle } from "./theme";
 import { buttonStyles } from "./ui";
 
-type OpenDialog = { kind: "group" } | { kind: "card"; groupId?: string };
+type OpenDialog = { kind: "group" | "backup" } | { kind: "card"; groupId?: string };
 
 export function AppHeader() {
   const router = useRouter();
@@ -25,11 +26,9 @@ export function AppHeader() {
   }
 
   return (
-    <header className="relative border-b border-line bg-surface">
+    <header className="border-b border-line bg-surface">
       <div className="page-width flex h-19 items-center justify-between gap-3">
-        {/* Geniş ekranda barın en sol kenarında, dar ekranda logonun solunda. */}
-        <ThemeToggle className="xl:absolute xl:left-5" />
-        <Link href="/" className="mr-auto flex items-center gap-2.5 rounded-lg">
+        <Link href="/" className="flex items-center gap-2.5 rounded-lg max-[350px]:hidden">
           <span className="grid size-9.5 place-items-center rounded-lg bg-accent text-on-accent">
             <Icon name="tablet" />
           </span>
@@ -37,20 +36,37 @@ export function AppHeader() {
             {APP_NAME}
           </span>
         </Link>
-        {(groups || state.status === "loading") && (
-          <div className="flex gap-2">
-            <button
-              className={`${buttonStyles.secondary} max-sm:px-3`}
-              onClick={() => setOpen({ kind: "group" })}
-            >
-              <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni grup
-            </button>
-            <button className={`${buttonStyles.primary} max-sm:px-3`} onClick={openCardDialog}>
-              <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni kart
-            </button>
-          </div>
-        )}
+        <div className="ml-auto flex gap-1.5 sm:gap-2">
+          {(groups || state.status === "loading") && (
+            <>
+              <button
+                className={`${buttonStyles.secondary} max-sm:px-2.5`}
+                onClick={() => setOpen({ kind: "group" })}
+              >
+                <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni grup
+              </button>
+              <button
+                className={`${buttonStyles.primary} max-sm:px-2.5`}
+                onClick={openCardDialog}
+              >
+                <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni kart
+              </button>
+              <button
+                className={`${buttonStyles.secondary} max-sm:w-10 max-sm:px-0`}
+                title="Yedeği indir veya yükle"
+                onClick={() => setOpen({ kind: "backup" })}
+              >
+                <Icon name="download" className="size-4 max-sm:size-5" />
+                <span className="max-sm:sr-only">Yedek</span>
+              </button>
+            </>
+          )}
+          <ThemeToggle />
+        </div>
       </div>
+      {state.status === "ready" && open?.kind === "backup" && (
+        <BackupDialog data={state.data} onClose={() => setOpen(null)} />
+      )}
       {groups && open?.kind === "group" && (
         <GroupDialog
           onClose={() => setOpen(null)}

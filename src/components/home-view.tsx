@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
-import { Backup } from "./backup";
 import { Icon } from "./icons";
 import { StoreGate } from "./store-gate";
 import { toneOf } from "./ui";
@@ -49,10 +48,6 @@ function Home({ data }: { data: Data }) {
           </ul>
         )}
       </section>
-
-      <footer className="mt-auto border-t border-line py-6">
-        <Backup data={data} />
-      </footer>
     </main>
   );
 }

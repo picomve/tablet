@@ -54,6 +54,8 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Dosya seçicisinden vazgeçmek de "cancel" yayar; o pencereyi kapatmasın.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

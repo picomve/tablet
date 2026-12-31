@@ -16,7 +16,7 @@ export function ThemeScript() {
   );
 }
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light" as const);
   return (
     <button
@@ -26,7 +26,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label="Koyu tema"
       title="Açık / koyu tema"
       onClick={() => setTheme(readTheme() === "dark" ? "light" : "dark")}
-      className={`${iconButtonStyles} border border-line bg-surface hover:border-accent ${className}`}
+      className={`${iconButtonStyles} border border-line bg-surface hover:border-accent`}
     >
       {/* Simge CSS ile seçilir; böylece ilk çizimde de doğrudur. */}
       <Icon name="moon" className="size-5 dark:hidden" />
