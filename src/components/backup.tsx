@@ -56,7 +56,7 @@ export function ImportButton({ current }: { current: Data | null }) {
       <button className={buttonStyles.secondary} onClick={() => input.current?.click()}>
         Yedekten yükle
       </button>
-      <p role="status" className="self-center text-muted empty:hidden">
+      <p role="status" className="self-center text-sm text-muted empty:hidden">
         {message}
       </p>
       {incoming && (
@@ -102,18 +102,20 @@ export function Backup({ data }: { data: Data }) {
   }
 
   return (
-    <section className="border-t border-line pt-8">
-      <h2 className="font-display text-xl font-semibold">Yedek</h2>
-      <p className="mt-1 max-w-prose text-muted">
-        Kartların yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini temizlersen
-        silinir. Yedekle koruyabilir, başka bir cihaza taşıyabilirsin.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
+    <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line py-6">
+      <div className="max-w-lg text-sm">
+        <h2 className="font-semibold">Yedek</h2>
+        <p className="mt-1 text-muted">
+          Kartların yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini temizlersen
+          silinir. Yedekle koruyabilir, başka bir cihaza taşıyabilirsin.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
         <button className={buttonStyles.secondary} onClick={onExport}>
           Yedeği indir
         </button>
         <ImportButton current={data} />
       </div>
-    </section>
+    </footer>
   );
 }

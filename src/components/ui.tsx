@@ -1,25 +1,76 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Data } from "@/lib/cards";
 import { update } from "@/lib/store";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium transition-colors";
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors";
 
 export const buttonStyles = {
-  primary: `${base} bg-accent text-on-accent hover:bg-accent/85`,
+  primary: `${base} bg-accent text-on-accent hover:bg-accent/85 disabled:bg-soft disabled:text-muted`,
   secondary: `${base} border border-line bg-surface text-ink hover:border-accent`,
-  quiet: `${base} text-muted hover:text-ink`,
-  danger: `${base} text-miss hover:bg-miss/10`,
+  danger: `${base} border border-miss/40 bg-surface text-miss hover:border-miss`,
 };
 
-export const inputStyles =
-  "min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted";
+/** Yalnızca simge içeren düğmeler; her zaman aria-label ile kullanılır. */
+export const iconButtonStyles =
+  "inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors";
+
+export const fieldStyles =
+  "w-full min-w-0 rounded-lg border border-line bg-paper px-3 py-2.5 text-base text-ink placeholder:text-muted";
+
+/** Klasör renginin sırası; globals.css'teki data-tone değerleriyle eşleşir. */
+export function toneOf(index: number) {
+  return Math.max(index, 0) % 5;
+}
+
+/** Render edildiği sürece açık kalan pencere. Esc onClose'u çağırır. */
+export function Modal({
+  title,
+  description,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    // Kapanırken odak, pencereyi açan düğmeye geri döner.
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-110 rounded-2xl border border-line bg-surface p-7 text-ink shadow-2xl shadow-black/20"
+    >
+      <h2 id={titleId} className="text-2xl font-semibold tracking-tight break-words">
+        {title}
+      </h2>
+      {description && <div className="mt-2 text-sm text-muted">{description}</div>}
+      {children}
+    </dialog>
+  );
+}
 
 type Choice = { value: string; label: string; tone: keyof typeof buttonStyles };
 
-/** Render edildiği anda açılır. Vazgeçilirse (Esc dahil) onChoose(null) çağrılır. */
+/** Onay penceresi. Vazgeçilirse (Esc dahil) onChoose(null) çağrılır. */
 export function ChoiceDialog({
   title,
   children,
@@ -31,34 +82,15 @@ export function ChoiceDialog({
   choices: Choice[];
   onChoose: (value: string | null) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
-  }, []);
-
-  // Tarayıcı "close" olayını geciktirebildiği için seçim tıklama anında işlenir.
-  function choose(value: string | null) {
-    ref.current?.close();
-    onChoose(value);
-  }
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="dialog-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        choose(null);
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 text-ink"
-    >
-      <h2 id="dialog-title" className="font-display text-xl font-semibold break-words">
-        {title}
-      </h2>
-      <div className="mt-2 text-muted">{children}</div>
+    <Modal title={title} description={children} onClose={() => onChoose(null)}>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" className={buttonStyles.quiet} onClick={() => choose(null)}>
+        <button
+          type="button"
+          data-autofocus
+          className={buttonStyles.secondary}
+          onClick={() => onChoose(null)}
+        >
           Vazgeç
         </button>
         {choices.map((choice) => (
@@ -66,13 +98,13 @@ export function ChoiceDialog({
             key={choice.value}
             type="button"
             className={buttonStyles[choice.tone]}
-            onClick={() => choose(choice.value)}
+            onClick={() => onChoose(choice.value)}
           >
             {choice.label}
           </button>
         ))}
       </div>
-    </dialog>
+    </Modal>
   );
 }
 
@@ -85,7 +117,7 @@ export function useSave() {
     return ok;
   }
   const saveError = failed ? (
-    <p role="alert" className="rounded-lg border border-miss px-4 py-3 text-miss">
+    <p role="alert" className="mt-4 rounded-lg border border-miss px-4 py-3 text-sm text-miss">
       Kaydedilemedi. Tarayıcının depolama alanı dolmuş olabilir. Yedeğini indirip
       kullanmadığın grupları silmeyi dene.
     </p>

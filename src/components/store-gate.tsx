@@ -9,7 +9,7 @@ import { buttonStyles, ChoiceDialog } from "./ui";
 
 export function Loading() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 text-muted">Yükleniyor…</main>
+    <main className="page-width py-10 text-muted">Yükleniyor…</main>
   );
 }
 
@@ -22,9 +22,9 @@ export function StoreGate({ children }: { children: (data: Data) => ReactNode })
 
   if (state.status === "unavailable") {
     return (
-      <main className="mx-auto w-full max-w-xl px-5 py-16">
-        <h1 className="font-display text-3xl font-bold">Kartlara erişilemiyor</h1>
-        <p className="mt-3 text-muted">
+      <main className="page-width py-16">
+        <h1 className="text-3xl font-semibold tracking-tight">Kartlara erişilemiyor</h1>
+        <p className="mt-3 max-w-prose text-muted">
           Tarayıcın bu sitenin veri saklamasına izin vermiyor. Site verilerine izin
           verip sayfayı yenile.
         </p>
@@ -39,9 +39,9 @@ function Corrupt({ raw }: { raw: string }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <main className="mx-auto w-full max-w-xl px-5 py-16">
-      <h1 className="font-display text-3xl font-bold">Kayıtlı kartlar okunamadı</h1>
-      <p className="mt-3 text-muted">
+    <main className="page-width py-16">
+      <h1 className="text-3xl font-semibold tracking-tight">Kayıtlı kartlar okunamadı</h1>
+      <p className="mt-3 max-w-prose text-muted">
         Kayıt bozulmuş görünüyor. Hiçbir şey silinmedi. Önce bozuk kaydı indir, sonra
         bir yedeğin varsa onu yükle.
       </p>

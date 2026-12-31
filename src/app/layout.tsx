@@ -1,16 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import { APP_NAME } from "@/lib/site";
 import "./globals.css";
 
 // Türkçe harfler (ğ, ş, ı, İ) latin-ext içinde.
-const heading = Bricolage_Grotesque({
-  variable: "--font-heading",
-  subsets: ["latin", "latin-ext"],
-});
-
-const body = Geist({
-  variable: "--font-body",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin", "latin-ext"],
 });
 
@@ -21,17 +16,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f4fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1229" },
+    { media: "(prefers-color-scheme: light)", color: "#fffefb" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b2521" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="tr"
-      className={`${heading.variable} ${body.variable} h-full antialiased`}
-    >
+    <html lang="tr" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
