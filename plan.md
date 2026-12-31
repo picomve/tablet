@@ -63,6 +63,7 @@
 2. **PWA:** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
 3. **Alan adı:** İstersen. Kartlar site adresine bağlı saklandığı için adres değişirse yedekle taşımak gerekir.
 4. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
+5. **İstatistikler:** Bütün "Bildim" ve "Bilemedim" cevaplarını kaydetme ve gösterme.
 
 ---
 
@@ -122,4 +123,4 @@ type Data = { version: 1; groups: Group[] };
 
 ## Kapsam dışı (şimdilik)
 
-Kullanıcı hesabı, resimli veya sesli kart, istatistikler, hatırlatma bildirimleri, başkalarıyla paylaşma.
+Kullanıcı hesabı, resimli veya sesli kart, hatırlatma bildirimleri, başkalarıyla paylaşma.
