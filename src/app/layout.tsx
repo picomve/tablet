@@ -1,6 +1,6 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { DEFAULT_PALETTE, paletteScript } from "@/lib/palette";
+import { ThemeScript } from "@/components/theme";
 import { APP_NAME } from "@/lib/site";
 import "./globals.css";
 
@@ -15,24 +15,17 @@ export const metadata: Metadata = {
   description: "Önü ve arkası olan kartlarla ezber yap.",
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fffefb" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b2521" },
-  ],
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="tr"
-      data-palette={DEFAULT_PALETTE}
+      data-theme="light"
       className={`${inter.variable} h-full antialiased`}
-      // Aşağıdaki betik data-palette değerini React'ten önce değiştirebilir.
+      // ThemeScript data-theme değerini React'ten önce değiştirebilir.
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
+        <ThemeScript />
       </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>

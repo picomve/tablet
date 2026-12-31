@@ -7,6 +7,7 @@ import { APP_NAME } from "@/lib/site";
 import { useStore } from "@/lib/store";
 import { CardDialog, GroupDialog } from "./dialogs";
 import { Icon } from "./icons";
+import { ThemeToggle } from "./theme";
 import { buttonStyles } from "./ui";
 
 type OpenDialog = { kind: "group" } | { kind: "card"; groupId?: string };
@@ -24,9 +25,11 @@ export function AppHeader() {
   }
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="relative border-b border-line bg-surface">
       <div className="page-width flex h-19 items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-2.5 rounded-lg">
+        {/* Geniş ekranda barın en sol kenarında, dar ekranda logonun solunda. */}
+        <ThemeToggle className="xl:absolute xl:left-5" />
+        <Link href="/" className="mr-auto flex items-center gap-2.5 rounded-lg">
           <span className="grid size-9.5 place-items-center rounded-lg bg-accent text-on-accent">
             <Icon name="tablet" />
           </span>
@@ -37,13 +40,13 @@ export function AppHeader() {
         {(groups || state.status === "loading") && (
           <div className="flex gap-2">
             <button
-              className={buttonStyles.secondary}
+              className={`${buttonStyles.secondary} max-sm:px-3`}
               onClick={() => setOpen({ kind: "group" })}
             >
-              <Icon name="plus" className="size-4" /> Yeni grup
+              <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni grup
             </button>
-            <button className={buttonStyles.primary} onClick={openCardDialog}>
-              <Icon name="plus" className="size-4" /> Yeni kart
+            <button className={`${buttonStyles.primary} max-sm:px-3`} onClick={openCardDialog}>
+              <Icon name="plus" className="size-4 max-sm:hidden" /> Yeni kart
             </button>
           </div>
         )}

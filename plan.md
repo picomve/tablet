@@ -44,8 +44,7 @@
 ### 6. Görünüm
 - [x] Modern ve sade, Türkçe arayüz
 - [x] Telefon ve bilgisayar ekranına uyum
-- [x] Açık ve koyu tema (cihazın ayarına göre)
-- [x] Değiştirilebilir renk paleti: yeşil ve siyah-beyaz
+- [x] Açık ve koyu tema: üst bardaki düğmeyle değişir, seçilmediyse cihazın ayarına uyar
 
 ### 7. Kontrol
 - [x] Saklama ve oynatma mantığı için otomatik testler
