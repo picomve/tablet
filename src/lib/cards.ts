@@ -1,5 +1,11 @@
 export type Card = { id: string; front: string; back: string };
-export type Group = { id: string; name: string; cards: Card[] };
+export type Group = {
+  id: string;
+  name: string;
+  /** Ön yüzlerin okunacağı dil ("fr-FR"). "" kapalı, yoksa hiç seçilmemiş. */
+  lang?: string;
+  cards: Card[];
+};
 export type Data = { version: 1; groups: Group[] };
 
 export function newId(): string {
@@ -22,12 +28,13 @@ function parseCard(value: unknown): Card | null {
 
 function parseGroup(value: unknown): Group | null {
   if (!isRecord(value)) return null;
-  const { id, name, cards } = value;
+  const { id, name, lang, cards } = value;
   if (typeof id !== "string" || !id) return null;
   if (typeof name !== "string" || !Array.isArray(cards)) return null;
+  if (lang !== undefined && typeof lang !== "string") return null;
   const parsed = cards.map(parseCard);
   if (parsed.some((card) => card === null)) return null;
-  return { id, name, cards: parsed as Card[] };
+  return { id, name, ...(lang !== undefined && { lang }), cards: parsed as Card[] };
 }
 
 /** Geçerli bir kayıt ya da yedek değilse null döner; hiçbir şeyi sessizce atlamaz. */
@@ -65,8 +72,17 @@ export function addGroup(data: Data, group: Group): Data {
   return { ...data, groups: [...data.groups, group] };
 }
 
-export function renameGroup(data: Data, groupId: string, name: string): Data {
-  return changeGroup(data, groupId, (group) => ({ ...group, name }));
+export function updateGroup(
+  data: Data,
+  groupId: string,
+  changes: Pick<Group, "name" | "lang">,
+): Data {
+  return changeGroup(data, groupId, (group) => ({ ...group, ...changes }));
+}
+
+/** Seslendirme dili. Dil özelliğinden önce kaydedilmiş örnek gruplar da Fransızcadır. */
+export function groupLang(group: Group): string | null {
+  return (group.lang ?? (group.id.startsWith("ornek-") ? "fr-FR" : "")) || null;
 }
 
 export function deleteGroup(data: Data, groupId: string): Data {

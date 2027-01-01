@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import type { Card, Group } from "@/lib/cards";
+import { useEffect, useEffectEvent, useState } from "react";
+import { groupLang, type Card, type Group } from "@/lib/cards";
+import { pickForm, TENSES, verbForms } from "@/lib/french-verbs";
 import { answer, flip, isFinished, shuffle, startRound } from "@/lib/play";
+import { speak } from "@/lib/speech";
+import { ConjugationDialog } from "./conjugation-dialog";
 import { GroupBand } from "./group-band";
 import { GroupMissing } from "./group-view";
 import { Icon } from "./icons";
+import { useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, toneOf } from "./ui";
 
@@ -54,6 +58,8 @@ function Session({
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
         return;
       }
+      // Çekim tablosu açıkken kart arkada kalır, cevap verilmesin.
+      if (document.querySelector("dialog[open]")) return;
       if (event.key === " " || event.key === "Enter") {
         // Odaktaki düğme ya da bağlantı tuşu zaten kendisi işler.
         if ((event.target as Element).closest("button, a")) return;
@@ -110,7 +116,9 @@ function Session({
             key={round.index}
             card={round.queue[round.index]}
             number={round.index + 1}
+            lang={groupLang(group)}
             side={round.side}
+            seen={round.seen}
             onFlip={() => setRound(flip)}
           />
           {round.seen ? (
@@ -165,45 +173,122 @@ function textSize(text: string) {
 function CardFace({
   card,
   number,
+  lang,
   side,
+  seen,
   onFlip,
 }: {
   card: Card;
   number: number;
+  lang: string | null;
   side: "front" | "back";
+  seen: boolean;
   onFlip: () => void;
 }) {
-  const face = "flip-face flex flex-col overflow-y-auto rounded-2xl border p-5";
+  const audible = useCanSpeak(lang);
+  const forms = lang?.startsWith("fr") ? verbForms(card.front) : null;
+  // Fiil her çıktığında başka bir çekimiyle gelir; kart ekrandayken değişmez.
+  const [form] = useState(() => forms && pickForm(forms));
+  const [showForms, setShowForms] = useState(false);
+  const tense = form && TENSES.find(({ id }) => id === form.tense);
+  const spoken = form ? [card.front, form.spoken] : [card.front];
+
+  function onListen() {
+    if (lang && audible) speak(spoken, lang);
+  }
+  const listen = useEffectEvent(onListen);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (event.key.toLowerCase() === "d") listen();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const face = "flip-face flex flex-col overflow-y-auto rounded-2xl border p-5 pb-18";
   const top = "flex items-center justify-between text-sm font-semibold text-accent";
   const badge = "rounded-full px-2 py-0.5 text-xs text-ink tabular-nums";
-  const text = "m-auto max-w-full py-4 text-center break-words whitespace-pre-line";
+  const text = "block break-words whitespace-pre-line";
   const label = String(number).padStart(2, "0");
+  const pill =
+    "inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent";
+
   return (
     <>
-      <button
-        type="button"
-        aria-label="Kartı çevir"
-        onClick={onFlip}
-        className="flip-scene relative block min-h-72 w-full flex-1 rounded-2xl sm:max-h-112"
-      >
-        <span className="flip-card absolute inset-0 block" data-side={side}>
-          <span className={`${face} border-line bg-surface`}>
-            <span className={top}>
-              önü <span className={`${badge} bg-soft`}>{label}</span>
+      <div className="empty:hidden">
+        <VoiceNotice lang={lang} />
+      </div>
+      <div className="relative min-h-80 w-full flex-1 sm:max-h-112">
+        <button
+          type="button"
+          aria-label="Kartı çevir"
+          onClick={onFlip}
+          className="flip-scene absolute inset-0 block rounded-2xl"
+        >
+          <span className="flip-card absolute inset-0 block" data-side={side}>
+            <span className={`${face} border-line bg-surface`}>
+              <span className={top}>
+                önü <span className={`${badge} bg-soft`}>{label}</span>
+              </span>
+              <span className="m-auto max-w-full py-2 text-center">
+                <span className={`${text} ${textSize(card.front)}`}>{card.front}</span>
+                {form && (
+                  <span className={`${text} mt-4 text-xl text-accent sm:text-2xl`}>
+                    {form.text}
+                  </span>
+                )}
+              </span>
             </span>
-            <span className={`${text} ${textSize(card.front)}`}>{card.front}</span>
-          </span>
-          <span className={`${face} flip-face-back border-tone-tab bg-tone`}>
-            <span className={top}>
-              arkası <span className={`${badge} bg-surface`}>{label}</span>
+            <span className={`${face} flip-face-back border-tone-tab bg-tone`}>
+              <span className={top}>
+                arkası <span className={`${badge} bg-surface`}>{label}</span>
+              </span>
+              <span className="m-auto max-w-full py-2 text-center">
+                <span className={`${text} ${textSize(card.back)}`}>{card.back}</span>
+                {form && tense && (
+                  <>
+                    <span className={`${text} mt-4 text-xl text-accent sm:text-2xl`}>
+                      {form.turkish}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      {tense.name} ({tense.french})
+                    </span>
+                  </>
+                )}
+              </span>
             </span>
-            <span className={`${text} ${textSize(card.back)}`}>{card.back}</span>
           </span>
-        </span>
-      </button>
+        </button>
+        {/* Kart bir düğme olduğu için bunlar içinde değil, üstünde durur. */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 *:pointer-events-auto">
+          {lang && audible && (
+            <button type="button" className={pill} onClick={onListen}>
+              <Icon name="volume" className="size-4.5" /> Dinle <Key>D</Key>
+            </button>
+          )}
+          {forms && seen && (
+            <button type="button" className={pill} onClick={() => setShowForms(true)}>
+              <Icon name="list" className="size-4.5" /> Çekimler
+            </button>
+          )}
+        </div>
+      </div>
       <p aria-live="polite" className="sr-only">
-        {side === "front" ? `Ön: ${card.front}` : `Arka: ${card.back}`}
+        {side === "front"
+          ? `Ön: ${card.front}${form ? `, ${form.text}` : ""}`
+          : `Arka: ${card.back}${form ? `, ${form.turkish}` : ""}`}
       </p>
+      {showForms && forms && lang && (
+        <ConjugationDialog
+          verb={card.front}
+          forms={forms}
+          lang={lang}
+          onClose={() => setShowForms(false)}
+        />
+      )}
     </>
   );
 }

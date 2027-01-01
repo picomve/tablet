@@ -29,11 +29,13 @@ export function toneOf(index: number) {
 export function Modal({
   title,
   description,
+  wide = false,
   onClose,
   children,
 }: {
   title: string;
   description?: ReactNode;
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -59,7 +61,7 @@ export function Modal({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-110 rounded-2xl border border-line bg-surface p-7 text-ink shadow-2xl shadow-black/20"
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-180" : "max-w-110"} rounded-2xl border border-line bg-surface p-7 text-ink shadow-2xl shadow-black/20`}
     >
       <h2 id={titleId} className="text-2xl font-semibold tracking-tight break-words">
         {title}

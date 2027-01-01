@@ -111,6 +111,7 @@ function group(id: string, name: string, pairs: [string, string][]): Group {
   return {
     id,
     name,
+    lang: "fr-FR",
     cards: pairs.map(([front, back], i) => ({ id: `${id}-${i + 1}`, front, back })),
   };
 }

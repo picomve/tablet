@@ -60,10 +60,13 @@
 ## SONRA yapılacaklar
 
 1. ~~**Vercel'de yayınlama**~~ Yapıldı: https://tablet-cyan.vercel.app (`main` dalına her push otomatik yayınlanır)
-2. **PWA:** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
-3. **Alan adı:** İstersen. Kartlar site adresine bağlı saklandığı için adres değişirse yedekle taşımak gerekir.
-4. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
-5. **İstatistikler:** Bütün "Bildim" ve "Bilemedim" cevaplarını kaydetme ve gösterme.
+2. ~~**Alan adı**~~ Vazgeçildi, `tablet-cyan.vercel.app` ile devam.
+3. **Kullanıcı deneyimi (sırada):** Uygulamayı gerçekten kullanıp işe yarayıp yaramadığına bakma, çıkan sorunları düzeltme.
+   - [x] Fransızca fiil çekimleri: kart her çıktığında rastgele bir çekim, ayrıca bütün çekimlerin tablosu
+   - [x] Seslendirme: grubun dilinde, tarayıcının kendi sesiyle
+4. **PWA (ertelendi):** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
+5. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
+6. **İstatistikler:** Bütün "Bildim" ve "Bilemedim" cevaplarını kaydetme ve gösterme.
 
 ---
 

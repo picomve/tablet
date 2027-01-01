@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { deleteCard, deleteGroup, type Card, type Group } from "@/lib/cards";
+import { deleteCard, deleteGroup, groupLang, type Card, type Group } from "@/lib/cards";
+import { verbForms, type VerbForm } from "@/lib/french-verbs";
+import { ConjugationDialog } from "./conjugation-dialog";
 import { CardDialog, GroupDialog } from "./dialogs";
 import { GroupBand } from "./group-band";
 import { Icon } from "./icons";
+import { SpeakIconButton, useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, ChoiceDialog, iconButtonStyles, toneOf, useSave } from "./ui";
 
@@ -61,7 +64,8 @@ export function GroupView() {
 
 type OpenDialog =
   | { kind: "rename" | "deleteGroup" | "newCard" }
-  | { kind: "editCard" | "deleteCard"; card: Card };
+  | { kind: "editCard" | "deleteCard"; card: Card }
+  | { kind: "forms"; card: Card; forms: VerbForm[] };
 
 function GroupScreen({
   group,
@@ -78,14 +82,21 @@ function GroupScreen({
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const close = () => setOpen(null);
   const hasCards = group.cards.length > 0;
+  const lang = groupLang(group);
+  const audible = useCanSpeak(lang);
+
+  function formsOpener(card: Card) {
+    const forms = lang?.startsWith("fr") ? verbForms(card.front) : null;
+    return forms ? () => setOpen({ kind: "forms", card, forms }) : undefined;
+  }
 
   return (
     <>
       <GroupBand tone={tone} title={group.name} backHref="/" backLabel="Gruplara dön" heading>
         <button
           className={`${iconButtonStyles} hover:bg-surface`}
-          aria-label="Grubun adını değiştir"
-          title="Adını değiştir"
+          aria-label="Grubu düzenle"
+          title="Adı ve seslendirme"
           onClick={() => setOpen({ kind: "rename" })}
         >
           <Icon name="pencil" />
@@ -121,6 +132,11 @@ function GroupScreen({
           )}
         </div>
         {saveError ?? deleteError}
+        {hasCards && (
+          <div className="mt-4 empty:hidden">
+            <VoiceNotice lang={lang} />
+          </div>
+        )}
 
         {hasCards ? (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -129,6 +145,8 @@ function GroupScreen({
                 key={card.id}
                 card={card}
                 number={index + 1}
+                speakLang={audible ? lang : null}
+                onForms={formsOpener(card)}
                 onEdit={() => setOpen({ kind: "editCard", card })}
                 onDelete={() => setOpen({ kind: "deleteCard", card })}
               />
@@ -153,6 +171,14 @@ function GroupScreen({
       )}
       {open?.kind === "editCard" && (
         <CardDialog groups={[group]} groupId={group.id} card={open.card} onClose={close} />
+      )}
+      {open?.kind === "forms" && lang && (
+        <ConjugationDialog
+          verb={open.card.front}
+          forms={open.forms}
+          lang={lang}
+          onClose={close}
+        />
       )}
       {open?.kind === "deleteGroup" && (
         <ChoiceDialog
@@ -185,11 +211,17 @@ function GroupScreen({
 function CardTile({
   card,
   number,
+  speakLang,
+  onForms,
   onEdit,
   onDelete,
 }: {
   card: Card;
   number: number;
+  /** Okunabiliyorsa dil, yoksa null. */
+  speakLang: string | null;
+  /** Yalnızca çekimi bilinen fiillerde. */
+  onForms?: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -211,7 +243,25 @@ function CardTile({
       <div className="flex min-h-32 flex-col bg-back p-4">
         <p className={label}>arkası</p>
         <p className={`mt-2 ${text}`}>{card.back}</p>
-        <div className="mt-auto -mr-2 -mb-2 flex justify-end text-muted">
+        <div className="mt-auto -mx-2 -mb-2 flex justify-end text-muted">
+          {speakLang && (
+            <SpeakIconButton
+              texts={[card.front]}
+              lang={speakLang}
+              label={card.front}
+              className={`${iconButtonStyles} hover:bg-surface hover:text-ink`}
+            />
+          )}
+          {onForms && (
+            <button
+              className="mr-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition-colors hover:bg-surface hover:text-ink"
+              aria-label={`Çekimler: ${card.front}`}
+              onClick={onForms}
+            >
+              <Icon name="list" className="size-4.5" /> Çekimler
+            </button>
+          )}
+          {!onForms && <span className="mr-auto" />}
           <button
             className={`${iconButtonStyles} hover:bg-surface hover:text-ink`}
             aria-label={`Düzenle: ${card.front}`}

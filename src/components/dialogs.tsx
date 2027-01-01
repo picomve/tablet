@@ -1,21 +1,58 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   addCard,
   addGroup,
   newId,
-  renameGroup,
+  groupLang,
   updateCard,
+  updateGroup,
   type Card,
   type Group,
 } from "@/lib/cards";
+import { LANGUAGES } from "@/lib/speech";
 import { Icon } from "./icons";
 import { buttonStyles, fieldStyles, Modal, useSave } from "./ui";
 
 const labelStyles = "grid gap-1.5 text-sm font-semibold";
 
-/** group verilirse adını değiştirir, verilmezse yeni grup oluşturur. */
+function Select({
+  value,
+  onChange,
+  autoFocus = false,
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  autoFocus?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className="relative">
+      <select
+        data-autofocus={autoFocus || undefined}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${fieldStyles} appearance-none truncate pr-10 font-normal`}
+      >
+        {children}
+      </select>
+      <Icon
+        name="chevronDown"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+      />
+    </span>
+  );
+}
+
+/** group verilirse düzenler, verilmezse yeni grup oluşturur. */
 export function GroupDialog({
   group,
   onClose,
@@ -27,6 +64,7 @@ export function GroupDialog({
 }) {
   const { save, saveError } = useSave();
   const [name, setName] = useState(group?.name ?? "");
+  const [lang, setLang] = useState((group && groupLang(group)) ?? "");
   const trimmed = name.trim();
 
   function onSubmit(event: FormEvent) {
@@ -35,8 +73,8 @@ export function GroupDialog({
     const id = group?.id ?? newId();
     const ok = save((data) =>
       group
-        ? renameGroup(data, id, trimmed)
-        : addGroup(data, { id, name: trimmed, cards: [] }),
+        ? updateGroup(data, id, { name: trimmed, lang })
+        : addGroup(data, { id, name: trimmed, lang, cards: [] }),
     );
     if (!ok) return;
     onClose();
@@ -45,11 +83,11 @@ export function GroupDialog({
 
   return (
     <Modal
-      title={group ? "Grubun adını değiştir" : "Yeni grup"}
+      title={group ? "Grubu düzenle" : "Yeni grup"}
       description={group ? undefined : "Kartlarını toplayacağın konuya bir ad ver."}
       onClose={onClose}
     >
-      <form onSubmit={onSubmit} className="mt-5">
+      <form onSubmit={onSubmit} className="mt-5 grid gap-4">
         <label className={labelStyles}>
           Grup adı
           <input
@@ -61,8 +99,20 @@ export function GroupDialog({
             className={`${fieldStyles} font-normal`}
           />
         </label>
+        <label className={labelStyles}>
+          Seslendirme
+          <Select value={lang} onChange={setLang}>
+            <option value="">Kapalı</option>
+            {LANGUAGES.map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <span className="font-normal text-muted">Ön yüzler bu dilde okunur.</span>
+        </label>
         {saveError}
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-2 flex justify-end gap-2">
           <button type="button" className={buttonStyles.secondary} onClick={onClose}>
             Vazgeç
           </button>
@@ -163,27 +213,16 @@ export function CardDialog({
                 className={`${fieldStyles} font-normal`}
               />
             ) : (
-              <span className="relative">
-                <select
-                  data-autofocus={selected ? undefined : true}
-                  value={selected}
-                  onChange={(event) => setSelected(event.target.value)}
-                  className={`${fieldStyles} appearance-none truncate pr-10 font-normal`}
-                >
-                  <option value="" disabled>
-                    Grup seç
+              <Select value={selected} onChange={setSelected} autoFocus={!selected}>
+                <option value="" disabled>
+                  Grup seç
+                </option>
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
                   </option>
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
-                <Icon
-                  name="chevronDown"
-                  className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
-                />
-              </span>
+                ))}
+              </Select>
             )}
           </label>
         )}

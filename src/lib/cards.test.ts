@@ -5,11 +5,12 @@ import {
   countCards,
   deleteCard,
   deleteGroup,
+  groupLang,
   mergeData,
   newId,
   parseData,
-  renameGroup,
   updateCard,
+  updateGroup,
   type Data,
 } from "./cards";
 import { sampleData } from "./sample";
@@ -39,7 +40,12 @@ describe("grup ve kart işlemleri", () => {
 
   it("grup ekler, adlandırır ve siler", () => {
     expect(addGroup(data, { id: "c", name: "C", cards: [] }).groups).toHaveLength(3);
-    expect(renameGroup(data, "b", "Yeni").groups[1].name).toBe("Yeni");
+    expect(updateGroup(data, "b", { name: "Yeni", lang: "fr-FR" }).groups[1]).toEqual({
+      id: "b",
+      name: "Yeni",
+      lang: "fr-FR",
+      cards: [],
+    });
     expect(deleteGroup(data, "a").groups.map((g) => g.id)).toEqual(["b"]);
   });
 
@@ -51,6 +57,14 @@ describe("grup ve kart işlemleri", () => {
 describe("parseData", () => {
   it("kaydedilen veriyi aynen geri okur", () => {
     expect(parseData(JSON.stringify(data))).toEqual(data);
+  });
+
+  it("grubun dilini korur, dilsiz eski kayıtları da okur", () => {
+    const withLang = updateGroup(data, "a", { name: "A", lang: "fr-FR" });
+    expect(parseData(JSON.stringify(withLang))).toEqual(withLang);
+    expect(groupLang(data.groups[0])).toBeNull();
+    expect(groupLang({ id: "ornek-fiiller", name: "F", cards: [] })).toBe("fr-FR");
+    expect(groupLang({ id: "ornek-fiiller", name: "F", lang: "", cards: [] })).toBeNull();
   });
 
   it.each([
