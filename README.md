@@ -2,6 +2,8 @@
 
 Önü ve arkası olan kartlarla ezber yapma uygulaması. Kartlar tarayıcının localStorage'ında durur; hesap ve sunucu yoktur.
 
+Canlı site: https://tablet-cyan.vercel.app
+
 ## Çalıştırma
 
 ```bash
