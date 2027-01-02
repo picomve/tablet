@@ -2,8 +2,7 @@
 
 import { TENSES, type VerbForm } from "@/lib/french-verbs";
 import { speak } from "@/lib/speech";
-import { Icon } from "./icons";
-import { useCanSpeak } from "./speech";
+import { SpeakIcon, SpeechError, useCanSpeak } from "./speech";
 import { buttonStyles, Modal } from "./ui";
 
 export function ConjugationDialog({
@@ -40,13 +39,13 @@ export function ConjugationDialog({
                       type="button"
                       disabled={!audible}
                       onClick={() => speak([form.spoken], lang)}
-                      className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left transition-colors enabled:hover:bg-soft"
+                      className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left transition-colors enabled:hover:bg-soft enabled:active:bg-soft"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{form.text}</span>
                         <span className="block text-sm text-muted">{form.turkish}</span>
                       </span>
-                      {audible && <Icon name="volume" className="size-4 text-muted" />}
+                      {audible && <SpeakIcon texts={[form.spoken]} className="size-4" />}
                     </button>
                   </li>
                 ))}
@@ -54,6 +53,7 @@ export function ConjugationDialog({
           </section>
         ))}
       </div>
+      <SpeechError />
       <div className="mt-6 flex justify-end">
         <button
           type="button"

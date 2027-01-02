@@ -12,7 +12,7 @@ import { ConjugationDialog } from "./conjugation-dialog";
 import { GroupBand } from "./group-band";
 import { GroupMissing } from "./group-view";
 import { Icon } from "./icons";
-import { useCanSpeak, VoiceNotice } from "./speech";
+import { SpeakIcon, useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, toneOf, useSave } from "./ui";
 
@@ -232,7 +232,7 @@ function CardFace({
   const text = "block break-words whitespace-pre-line";
   const label = String(number).padStart(2, "0");
   const pill =
-    "inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent";
+    "inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent active:bg-soft";
 
   return (
     <>
@@ -284,7 +284,7 @@ function CardFace({
         <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 *:pointer-events-auto">
           {lang && audible && (
             <button type="button" className={pill} onClick={onListen}>
-              <Icon name="volume" className="size-4.5" /> Dinle <Key>D</Key>
+              <SpeakIcon texts={spoken} className="size-4.5" /> Dinle <Key>D</Key>
             </button>
           )}
           {forms && seen && (

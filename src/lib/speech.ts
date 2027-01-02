@@ -65,18 +65,101 @@ export function subscribeVoices(listener: () => void): () => void {
   return () => engine?.removeEventListener?.("voiceschanged", listener);
 }
 
+export type SpeechState = {
+  /** Okunan metinler; hangi düğmenin çalıştığını söyler. */
+  key: string | null;
+  status: "idle" | "waiting" | "speaking" | "failed";
+  lang: string;
+  /** Tarayıcının hata kodu; hiç cevap gelmediyse "no-response". */
+  error?: string;
+};
+
+const IDLE: SpeechState = { key: null, status: "idle", lang: "" };
+/** Bu sürede ses başlamazsa motor cevap vermiyor sayılır. */
+const START_TIMEOUT = 3000;
+/** İptal eşzamansız işler; hemen ardından gelen okumayı da susturabilir. */
+const AFTER_CANCEL = 250;
+
+const listeners = new Set<() => void>();
+let state = IDLE;
+let timer: ReturnType<typeof setTimeout> | undefined;
+// Okuma bitmeden bellekten silinirse olayları hiç gelmez.
+let current: SpeechSynthesisUtterance[] = [];
+
+function setState(next: SpeechState) {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+export const readSpeech = () => state;
+export const serverSpeech = () => IDLE;
+export const speechKey = (texts: string[]) => texts.join("\n");
+export function subscribeSpeech(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+export function dismissSpeechError() {
+  if (state.status === "failed") setState(IDLE);
+}
+
 /** Verilen metinleri sırayla okur; önceki okuma kesilir. */
 export function speak(texts: string[], lang: string) {
   const engine = synth();
   if (!engine) return;
+  setState({ key: speechKey(texts), status: "waiting", lang });
+  stopThen(engine, () => play(engine, texts, lang, true));
+}
+
+/** Motor boşsa beklemeden başlar: iOS ilk okumayı dokunuşun içinde ister. */
+function stopThen(engine: SpeechSynthesis, next: () => void) {
+  clearTimeout(timer);
+  current = [];
+  if (engine.paused) engine.resume();
+  if (!engine.speaking && !engine.pending) return next();
   engine.cancel();
-  const voice = pickVoice(engine.getVoices(), lang, navigator.onLine);
-  for (const text of texts.map(speakable).filter(Boolean)) {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
-    if (voice) utterance.voice = voice;
-    // İlk kez duyulan kelimeler için biraz yavaş.
-    utterance.rate = 0.85;
-    engine.speak(utterance);
+  timer = setTimeout(next, AFTER_CANCEL);
+}
+
+/** İlk denemede en iyi sesi seçer; olmazsa bir kez de seçimi tarayıcıya bırakır. */
+function play(engine: SpeechSynthesis, texts: string[], lang: string, first: boolean) {
+  const key = speechKey(texts);
+  const voice = first ? pickVoice(engine.getVoices(), lang, navigator.onLine) : null;
+  const utterances = texts
+    .map(speakable)
+    .filter(Boolean)
+    .map((text) => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = voice?.lang ?? lang;
+      if (voice) utterance.voice = voice;
+      // İlk kez duyulan kelimeler için biraz yavaş.
+      utterance.rate = 0.85;
+      return utterance;
+    });
+  if (utterances.length === 0) return setState(IDLE);
+
+  function fail(error: string) {
+    if (current !== utterances) return;
+    stopThen(engine, () => {
+      if (first) play(engine, texts, lang, false);
+      else setState({ key, status: "failed", lang, error });
+    });
   }
+
+  current = utterances;
+  for (const utterance of utterances) {
+    utterance.onstart = () => {
+      if (current !== utterances) return;
+      clearTimeout(timer);
+      setState({ key, status: "speaking", lang });
+    };
+    utterance.onerror = (event) => fail(event.error);
+  }
+  utterances[utterances.length - 1].onend = () => {
+    if (current !== utterances) return;
+    clearTimeout(timer);
+    current = [];
+    setState(IDLE);
+  };
+  utterances.forEach((utterance) => engine.speak(utterance));
+  timer = setTimeout(() => fail("no-response"), START_TIMEOUT);
 }

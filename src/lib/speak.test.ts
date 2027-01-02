@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+type Fake = {
+  text: string;
+  lang: string;
+  voice?: { name: string };
+  onstart?: () => void;
+  onend?: () => void;
+  onerror?: (event: { error: string }) => void;
+};
+
+/** İptalden hemen sonra gelen okumayı sessizce yutan tarayıcı. */
+class Engine {
+  speaking = false;
+  pending = false;
+  paused = false;
+  spoken: Fake[] = [];
+  cancelledAt = -Infinity;
+  /** Okunan her metin için ne olacağı. */
+  behave: (utterance: Fake) => void = (utterance) => utterance.onstart?.();
+  getVoices = () => [{ name: "Ses", lang: "fr_FR", localService: true }];
+  resume = vi.fn();
+  cancel = vi.fn(() => {
+    this.speaking = false;
+    this.cancelledAt = Date.now();
+  });
+  speak(utterance: Fake) {
+    if (Date.now() - this.cancelledAt < 100) return;
+    this.speaking = true;
+    this.spoken.push(utterance);
+    setTimeout(() => this.behave(utterance), 10);
+  }
+}
+
+let engine: Engine;
+let speech: typeof import("./speech");
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  engine = new Engine();
+  vi.stubGlobal("window", { speechSynthesis: engine });
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      constructor(public text: string) {}
+    },
+  );
+  speech = await import("./speech");
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("ilk dokunuşta beklemeden ve iptal etmeden okur", () => {
+  speech.speak(["être"], "fr-FR");
+  expect(engine.cancel).not.toHaveBeenCalled();
+  expect(engine.spoken.map((u) => [u.text, u.lang, u.voice?.name])).toEqual([
+    ["être", "fr_FR", "Ses"],
+  ]);
+  vi.advanceTimersByTime(20);
+  expect(speech.readSpeech().status).toBe("speaking");
+  engine.spoken[0].onend?.();
+  expect(speech.readSpeech().status).toBe("idle");
+});
+
+it("okurken yeni dokunuş öncekini keser, yenisi kaybolmaz", () => {
+  speech.speak(["être"], "fr-FR");
+  vi.advanceTimersByTime(20);
+  speech.speak(["avoir"], "fr-FR");
+  // Kesilen okumanın geç gelen olayları yenisini bozmaz.
+  engine.spoken[0].onerror?.({ error: "interrupted" });
+  vi.advanceTimersByTime(1000);
+  expect(engine.spoken.map((u) => u.text)).toEqual(["être", "avoir"]);
+  expect(speech.readSpeech()).toMatchObject({ key: "avoir", status: "speaking" });
+});
+
+it("seçilen ses çalışmazsa bir kez de sesi tarayıcıya bırakır", () => {
+  engine.behave = (u) => (u.voice ? u.onerror?.({ error: "voice-unavailable" }) : u.onstart?.());
+  speech.speak(["être"], "fr-FR");
+  vi.advanceTimersByTime(1000);
+  expect(engine.spoken.map((u) => u.voice?.name)).toEqual(["Ses", undefined]);
+  expect(speech.readSpeech().status).toBe("speaking");
+});
+
+it("motor hiç cevap vermezse sessiz kalmaz, hatayı bildirir", () => {
+  engine.behave = () => {};
+  speech.speak(["être"], "fr-FR");
+  vi.advanceTimersByTime(10_000);
+  expect(speech.readSpeech()).toMatchObject({ status: "failed", error: "no-response" });
+  speech.dismissSpeechError();
+  expect(speech.readSpeech().status).toBe("idle");
+});

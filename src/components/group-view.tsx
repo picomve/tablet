@@ -275,7 +275,7 @@ function CardTile({
               texts={[card.front]}
               lang={speakLang}
               label={card.front}
-              className={`${iconButtonStyles} hover:bg-surface hover:text-ink`}
+              className={`${iconButtonStyles} hover:bg-surface hover:text-ink active:bg-surface`}
             />
           )}
           {onForms && (

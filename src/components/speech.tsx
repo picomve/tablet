@@ -1,8 +1,19 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { canSpeak, languageName, speak, subscribeVoices } from "@/lib/speech";
+import {
+  canSpeak,
+  dismissSpeechError,
+  languageName,
+  readSpeech,
+  serverSpeech,
+  speak,
+  speechKey,
+  subscribeSpeech,
+  subscribeVoices,
+} from "@/lib/speech";
 import { Icon } from "./icons";
+import { buttonStyles } from "./ui";
 
 export function useCanSpeak(lang: string | null): boolean {
   return useSyncExternalStore(
@@ -12,10 +23,50 @@ export function useCanSpeak(lang: string | null): boolean {
   );
 }
 
+const useSpeech = () => useSyncExternalStore(subscribeSpeech, readSpeech, serverSpeech);
+
+/** Ses simgesi; kendi metni okunurken yanıp söner, böylece dokunuşun alındığı belli olur. */
+export function SpeakIcon({ texts, className }: { texts: string[]; className: string }) {
+  const { key, status } = useSpeech();
+  const busy = key === speechKey(texts) && (status === "waiting" || status === "speaking");
+  return (
+    <Icon
+      name="volume"
+      className={`${className} ${busy ? "animate-pulse text-accent motion-reduce:animate-none" : ""}`}
+    />
+  );
+}
+
+/** Ses başlamadıysa nedenini ve ne yapılacağını söyler. */
+export function SpeechError() {
+  const { status, lang, error } = useSpeech();
+  if (status !== "failed") return null;
+  const name = languageName(lang);
+  return (
+    <div
+      role="alert"
+      className="fixed inset-x-4 top-4 z-20 mx-auto max-w-md rounded-xl border border-miss bg-surface p-4 text-sm text-ink shadow-xl shadow-black/20"
+    >
+      <p className="font-semibold">Ses çalınamadı</p>
+      <p className="mt-1 text-muted">
+        Cihazında {name} sesi yüklü olmayabilir. Android’de Ayarlar’da “metin okuma” diye
+        ara, Google’ın ses motorunu seç ve {name} sesini indir.
+      </p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-xs text-muted">Kod: {error}</p>
+        <button type="button" className={buttonStyles.secondary} onClick={dismissSpeechError}>
+          Tamam
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Dil seçili ama cihazda o dilin sesi yoksa nedenini söyler. */
 export function VoiceNotice({ lang }: { lang: string | null }) {
   const available = useCanSpeak(lang);
-  if (!lang || available) return null;
+  if (!lang) return null;
+  if (available) return <SpeechError />;
   const name = languageName(lang);
   return (
     <p className="rounded-lg border border-line px-4 py-3 text-sm text-muted">
@@ -44,7 +95,7 @@ export function SpeakIconButton({
       className={className}
       onClick={() => speak(texts, lang)}
     >
-      <Icon name="volume" className="size-4.5" />
+      <SpeakIcon texts={texts} className="size-4.5" />
     </button>
   );
 }
