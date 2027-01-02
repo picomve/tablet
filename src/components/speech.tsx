@@ -37,6 +37,17 @@ export function SpeakIcon({ texts, className }: { texts: string[]; className: st
   );
 }
 
+/** Sesin cihaza nereden indirileceği. */
+function downloadHint(name: string): string {
+  if (/Android/.test(navigator.userAgent)) {
+    return `Ayarlar’da “metin okuma” diye ara, Google’ın ses motorunu seç ve ${name} sesini indir.`;
+  }
+  if (/Windows/.test(navigator.userAgent)) {
+    return `Windows Ayarları’nda Zaman ve dil → Konuşma bölümünden ${name} sesini ekle, sonra tarayıcıyı kapatıp aç.`;
+  }
+  return `Cihazının ses ya da dil ayarlarından ${name} sesini indir.`;
+}
+
 /** Ses başlamadıysa nedenini ve ne yapılacağını söyler. */
 export function SpeechError() {
   const { status, lang, error } = useSpeech();
@@ -49,8 +60,10 @@ export function SpeechError() {
     >
       <p className="font-semibold">Ses çalınamadı</p>
       <p className="mt-1 text-muted">
-        Cihazında {name} sesi yüklü olmayabilir. Android’de Ayarlar’da “metin okuma” diye
-        ara, Google’ın ses motorunu seç ve {name} sesini indir.
+        {error === "offline"
+          ? `İnternet yok ve cihazında ${name} sesi yüklü değil.`
+          : `Cihazında ${name} sesi yüklü olmayabilir.`}{" "}
+        {downloadHint(name)}
       </p>
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-xs text-muted">Kod: {error}</p>

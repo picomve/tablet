@@ -93,3 +93,23 @@ it("motor hiç cevap vermezse sessiz kalmaz, hatayı bildirir", () => {
   speech.dismissSpeechError();
   expect(speech.readSpeech().status).toBe("idle");
 });
+
+const REMOTE = { name: "Google français", lang: "fr-FR", localService: false };
+const LOCAL = { name: "Hortense", lang: "fr-FR", localService: true };
+
+it("internet yokken cihazda ses de yoksa bekletmeden söyler", () => {
+  vi.stubGlobal("navigator", { onLine: false });
+  engine.getVoices = () => [REMOTE];
+  speech.speak(["être"], "fr-FR");
+  expect(engine.spoken).toEqual([]);
+  expect(speech.readSpeech()).toMatchObject({ status: "failed", error: "offline" });
+});
+
+it("internetteki ses cevap vermezse cihazdaki sese geçer", () => {
+  engine.getVoices = () => [REMOTE, LOCAL];
+  engine.behave = (u) => u.voice?.name === "Hortense" && u.onstart?.();
+  speech.speak(["être"], "fr-FR");
+  vi.advanceTimersByTime(5000);
+  expect(engine.spoken.map((u) => u.voice?.name)).toEqual(["Google français", "Hortense"]);
+  expect(speech.readSpeech().status).toBe("speaking");
+});

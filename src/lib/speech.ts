@@ -70,7 +70,10 @@ export type SpeechState = {
   key: string | null;
   status: "idle" | "waiting" | "speaking" | "failed";
   lang: string;
-  /** Tarayıcının hata kodu; hiç cevap gelmediyse "no-response". */
+  /**
+   * Tarayıcının hata kodu; hiç cevap gelmediyse "no-response", internet yokken
+   * cihazda o dilin sesi de yoksa "offline".
+   */
   error?: string;
 };
 
@@ -106,8 +109,13 @@ export function dismissSpeechError() {
 export function speak(texts: string[], lang: string) {
   const engine = synth();
   if (!engine) return;
-  setState({ key: speechKey(texts), status: "waiting", lang });
-  stopThen(engine, () => play(engine, texts, lang, true));
+  const key = speechKey(texts);
+  const voices = engine.getVoices();
+  if (!navigator.onLine && voices.length > 0 && !pickVoice(voices, lang, false)) {
+    return stopThen(engine, () => setState({ key, status: "failed", lang, error: "offline" }));
+  }
+  setState({ key, status: "waiting", lang });
+  stopThen(engine, () => play(engine, texts, lang, pickVoice(voices, lang, navigator.onLine), true));
 }
 
 /** Motor boşsa beklemeden başlar: iOS ilk okumayı dokunuşun içinde ister. */
@@ -120,10 +128,15 @@ function stopThen(engine: SpeechSynthesis, next: () => void) {
   timer = setTimeout(next, AFTER_CANCEL);
 }
 
-/** İlk denemede en iyi sesi seçer; olmazsa bir kez de seçimi tarayıcıya bırakır. */
-function play(engine: SpeechSynthesis, texts: string[], lang: string, first: boolean) {
+/** Olmazsa bir kez daha dener: uzak sesten cihazdakine geçer, o da yoksa seçimi tarayıcıya bırakır. */
+function play(
+  engine: SpeechSynthesis,
+  texts: string[],
+  lang: string,
+  voice: SpeechSynthesisVoice | null,
+  first: boolean,
+) {
   const key = speechKey(texts);
-  const voice = first ? pickVoice(engine.getVoices(), lang, navigator.onLine) : null;
   const utterances = texts
     .map(speakable)
     .filter(Boolean)
@@ -140,8 +153,11 @@ function play(engine: SpeechSynthesis, texts: string[], lang: string, first: boo
   function fail(error: string) {
     if (current !== utterances) return;
     stopThen(engine, () => {
-      if (first) play(engine, texts, lang, false);
-      else setState({ key, status: "failed", lang, error });
+      if (first) {
+        // Bağlantı var görünüp internet olmayabilir.
+        const local = voice?.localService ? null : pickVoice(engine.getVoices(), lang, false);
+        play(engine, texts, lang, local, false);
+      } else setState({ key, status: "failed", lang, error });
     });
   }
 
