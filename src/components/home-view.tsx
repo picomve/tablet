@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
 import { Icon } from "./icons";
+import { InstallCard } from "./install";
 import { DailyActivity } from "./stats-view";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, toneOf } from "./ui";
@@ -29,6 +30,8 @@ function Home({ data }: { data: Data }) {
           <span className="text-xs font-medium">Grup</span>
         </p>
       </div>
+
+      <InstallCard />
 
       <section className="mt-8 pb-14">
         <div className="flex items-center justify-between gap-4">

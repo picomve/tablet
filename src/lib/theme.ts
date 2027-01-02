@@ -2,6 +2,8 @@ export type Theme = "light" | "dark";
 
 const STORAGE_KEY = "tablet:theme";
 const EVENT = "tablet:theme-change";
+/** Uygulama penceresinin başlık çubuğu; üst barın rengiyle (--surface) aynı. */
+export const BROWSER_COLORS: Record<Theme, string> = { light: "#fffefb", dark: "#1b2521" };
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /**
@@ -19,8 +21,16 @@ function savedTheme(): Theme | null {
   }
 }
 
+/** Seçilen tema cihazınkinden farklıysa başlık çubuğu da ona uysun. */
+export function paintBrowser() {
+  for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
+    tag.setAttribute("content", BROWSER_COLORS[readTheme()]);
+  }
+}
+
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
+  paintBrowser();
   window.dispatchEvent(new Event(EVENT));
 }
 

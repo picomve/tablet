@@ -64,11 +64,13 @@
 3. **Kullanıcı deneyimi (sırada):** Uygulamayı gerçekten kullanıp işe yarayıp yaramadığına bakma, çıkan sorunları düzeltme.
    - [x] Fransızca fiil çekimleri: kart her çıktığında rastgele bir çekim, ayrıca bütün çekimlerin tablosu
    - [x] Seslendirme: grubun dilinde, tarayıcının kendi sesiyle
-4. **PWA (ertelendi):** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
+4. ~~**PWA**~~ Yapıldı: telefona ve bilgisayara uygulama gibi kurulur, internetsiz açılır.
 5. ~~**Eşitleme**~~ Yapıldı: hesap yerine gizli anahtar. Diğer cihaz QR kod ya da bağlantıyla bir kez eklenir. Veriler Neon'da (PostgreSQL).
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
 7. ~~**Mağaza**~~ Yapıldı: hazır gruplar veritabanında durur, "Ekle" deyince cihaza iner. İlk içerik Fransızca ve İsveççe: 50 ve 250 fiil, 200 ve 1000 kelime.
-8. **Dil dışındaki ezberler (fikir):** Anatomi gibi konular için hazır gruplar; şiir ve metin ezberlemek için farklı bir çalışma biçimi.
+8. **Kısa turlar (öneri):** Büyük grupları 20'şer kartlık turlarla oynama; 1000 kart tek turda bitmiyor.
+9. **Şiir ve metin ezberi (fikir):** Satır satır ilerleyen ayrı bir çalışma biçimi.
+10. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
 
 ---
 
@@ -96,6 +98,15 @@
 - İki cihaz birleşince cevaplar toplanır, yazılarda son düzenleme kalır, silinenler geri gelmez.
 - Aynı anda iki cihaz yazarsa sürüm numarası sayesinde biri diğerini ezmez.
 - Tablo: `db/kurulum.sql`, kurma: `npm run db:kur`.
+
+### İnternetsiz nasıl çalışır?
+
+- `src/offline/worker.js` (service worker) ilk ziyarette bütün sayfaları, kodu ve yazı tiplerini cihaza indirir; toplamı 1 MB'ın altında. Kartlar zaten cihazdadır.
+- İnternet varken sayfanın hep yenisi gelir. İnternet yoksa, sunucu bozuksa ya da sayfa 4 saniyede gelmezse cihazdaki kopya açılır.
+- Her yayında `/sw.js` değişir, yeni sürüm arka planda iner. Bir dosya bile eksik kalırsa eldeki sürüm korunur.
+- İnternetsiz çalışmayanlar: eşitleme (bağlantı gelince kendiliğinden sürer) ve mağazadan yeni grup ekleme.
+- Yeni bir sayfa eklenirse `worker.js` içindeki `PAGES` listesine de yazılmalı.
+- `npm run dev` ile çalışmaz; denemek için `npm run build` ve `npm start`.
 
 ### Mağaza nasıl çalışır?
 
