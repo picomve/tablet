@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { SyncRunner } from "@/components/sync";
 import { ThemeScript } from "@/components/theme";
 import { APP_NAME } from "@/lib/site";
 import "./globals.css";
@@ -27,7 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <ThemeScript />
       </head>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <SyncRunner />
+      </body>
     </html>
   );
 }

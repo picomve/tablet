@@ -53,11 +53,11 @@ export function AppHeader() {
               </button>
               <button
                 className={`${buttonStyles.secondary} max-sm:w-10 max-sm:px-0`}
-                title="Yedeği indir veya yükle"
+                title="Eşitleme ve yedek"
                 onClick={() => setOpen({ kind: "backup" })}
               >
-                <Icon name="download" className="size-4 max-sm:size-5" />
-                <span className="max-sm:sr-only">Yedek</span>
+                <Icon name="sync" className="size-4 max-sm:size-5" />
+                <span className="max-sm:sr-only">Eşitle</span>
               </button>
             </>
           )}

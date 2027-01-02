@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
-import { countCards, mergeData, parseData, type Data } from "@/lib/cards";
+import { countCards, mergeData, parseData, replaceData, type Data } from "@/lib/cards";
 import { replaceAll, update } from "@/lib/store";
+import { SyncPanel } from "./sync";
 import { buttonStyles, ChoiceDialog, Modal } from "./ui";
 
 export function downloadText(filename: string, text: string) {
@@ -40,7 +41,9 @@ export function ImportButton({ current }: { current: Data | null }) {
     const ok =
       choice === "merge"
         ? update((data) => mergeData(data, incoming))
-        : replaceAll(incoming);
+        : current
+          ? update((data) => replaceData(data, incoming))
+          : replaceAll(incoming);
     setMessage(ok ? "Yedek yüklendi." : "Yedek kaydedilemedi. Depolama alanı dolu olabilir.");
   }
 
@@ -102,17 +105,24 @@ export function BackupDialog({ data, onClose }: { data: Data; onClose: () => voi
   }
 
   return (
-    <Modal
-      title="Yedek"
-      description="Kartların yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini temizlersen silinir. Yedekle koruyabilir, başka bir cihaza taşıyabilirsin."
-      onClose={onClose}
-    >
-      <div className="mt-5 flex flex-wrap gap-2">
-        <button data-autofocus className={buttonStyles.primary} onClick={onExport}>
-          Yedeği indir
-        </button>
-        <ImportButton current={data} />
-      </div>
+    <Modal title="Eşitleme ve yedek" onClose={onClose}>
+      <section className="mt-5">
+        <h3 className="font-semibold">Cihazlar arası eşitleme</h3>
+        <SyncPanel />
+      </section>
+      <section className="mt-6 border-t border-line pt-5">
+        <h3 className="font-semibold">Yedek</h3>
+        <p className="mt-1 text-sm text-muted">
+          Kartlarını ve cevaplarını dosya olarak sakla. Eşitleme kapalıyken tarayıcı verilerini
+          temizlersen hepsi silinir.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className={buttonStyles.secondary} onClick={onExport}>
+            Yedeği indir
+          </button>
+          <ImportButton current={data} />
+        </div>
+      </section>
       <div className="mt-6 flex justify-end">
         <button className={buttonStyles.secondary} onClick={onClose}>
           Kapat

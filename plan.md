@@ -65,8 +65,9 @@
    - [x] Fransızca fiil çekimleri: kart her çıktığında rastgele bir çekim, ayrıca bütün çekimlerin tablosu
    - [x] Seslendirme: grubun dilinde, tarayıcının kendi sesiyle
 4. **PWA (ertelendi):** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
-5. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
+5. ~~**Eşitleme**~~ Yapıldı: hesap yerine gizli anahtar. Diğer cihaz QR kod ya da bağlantıyla bir kez eklenir. Veriler Neon'da (PostgreSQL).
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
+7. **Mağaza (sırada):** Hazır gruplar veritabanındaki bir tabloda durur; gezilir, "Ekle" deyince cihaza iner.
 
 ---
 
@@ -87,7 +88,13 @@
 - Tarayıcı verileri temizlenirse kartlar silinir. Arada yedek indirmek iyi olur.
 - `localhost`'ta eklenen kartlar Vercel'deki siteye kendiliğinden geçmez, yedekle taşınır.
 
-Saklama kodu tek bir yerde durur. Veritabanına geçerken ekranları yeniden yazmayız.
+### Eşitleme nasıl çalışır?
+
+- Kartlar yine önce cihazda durur; internet yokken de her şey çalışır. Eşitleme arka planda olur: açılışta, sekmeye dönünce ve değişiklikten birkaç saniye sonra.
+- Anahtar 128 bit rastgeledir ve hesabın yerini tutar. Sunucuda kendisi değil, SHA-256 özeti saklanır. Bağlantıda `#` işaretinden sonra durduğu için sunucuya gönderilmez.
+- İki cihaz birleşince cevaplar toplanır, yazılarda son düzenleme kalır, silinenler geri gelmez.
+- Aynı anda iki cihaz yazarsa sürüm numarası sayesinde biri diğerini ezmez.
+- Tablo: `db/kurulum.sql`, kurma: `npm run db:kur`.
 
 ### Sayfalar
 
@@ -96,16 +103,18 @@ Saklama kodu tek bir yerde durur. Veritabanına geçerken ekranları yeniden yaz
 | `/` | Gruplar (yedekleme üst barda) |
 | `/grup?id=...` | Gruptaki kartlar, ekleme ve düzenleme |
 | `/istatistik?id=...` | Grubun istatistikleri |
+| `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
+| `/api/esitle` | Eşitleme API'si |
 | `/oyna?id=...` | Oynatma ekranı (`&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
 
-Bütün sayfalar statik, sunucu kodu yok. Bu, PWA'yı kolaylaştırır.
+Bütün sayfalar statik; sunucu kodu yalnızca eşitleme API'si. Bu, PWA'yı kolaylaştırır.
 
 ### Veri yapısı
 
 ```ts
-type Card = { id: string; front: string; back: string; answers?: number[] }; // saniye, "Bilemedim" eksi
-type Group = { id: string; name: string; lang?: string; cards: Card[] };
-type Data = { version: 1; groups: Group[] };
+type Card = { id: string; front: string; back: string; answers?: number[]; edited?: number }; // cevaplar saniye, "Bilemedim" eksi
+type Group = { id: string; name: string; lang?: string; edited?: number; cards: Card[] };
+type Data = { version: 1; groups: Group[]; deleted?: Record<string, number> };
 ```
 
 ### Oynatma ekranı taslağı

@@ -3,8 +3,8 @@ import { parseData, type Data } from "./cards";
 import { sampleData } from "./sample";
 
 /**
- * Kartların saklandığı tek yer. İleride veritabanına geçilirse yalnızca bu
- * dosya değişir; ekranlar useStore, update ve replaceAll dışında bir şey bilmez.
+ * Kartların bu cihazda saklandığı tek yer. Ekranlar yalnızca burayı okur ve
+ * yazar; cihazlar arası eşitleme (sync.ts) arka planda buranın üzerine çalışır.
  */
 export const STORAGE_KEY = "tablet:data";
 
@@ -67,7 +67,7 @@ export function replaceAll(data: Data): boolean {
   return write(data);
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeStore(listener: () => void): () => void {
   listeners.add(listener);
   window.addEventListener("storage", listener);
   return () => {
@@ -77,5 +77,5 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useStore(): StoreState {
-  return useSyncExternalStore(subscribe, readState, () => LOADING);
+  return useSyncExternalStore(subscribeStore, readState, () => LOADING);
 }

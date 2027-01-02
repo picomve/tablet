@@ -10,6 +10,7 @@ import {
   newId,
   parseData,
   recordAnswer,
+  replaceData,
   updateCard,
   updateGroup,
   type Data,
@@ -41,10 +42,11 @@ describe("grup ve kart işlemleri", () => {
 
   it("grup ekler, adlandırır ve siler", () => {
     expect(addGroup(data, { id: "c", name: "C", cards: [] }).groups).toHaveLength(3);
-    expect(updateGroup(data, "b", { name: "Yeni", lang: "fr-FR" }).groups[1]).toEqual({
+    expect(updateGroup(data, "b", { name: "Yeni", lang: "fr-FR" }, 5).groups[1]).toEqual({
       id: "b",
       name: "Yeni",
       lang: "fr-FR",
+      edited: 5,
       cards: [],
     });
     expect(deleteGroup(data, "a").groups.map((g) => g.id)).toEqual(["b"]);
@@ -94,12 +96,13 @@ describe("cevap geçmişi", () => {
   });
 
   it("kart düzenlenince geçmiş silinmez", () => {
-    const edited = updateCard(answered, "a", { id: "1", front: "une", back: "bir" });
+    const edited = updateCard(answered, "a", { id: "1", front: "une", back: "bir" }, 7);
     expect(edited.groups[0].cards[0]).toEqual({
       id: "1",
       front: "une",
       back: "bir",
       answers: [100, -200],
+      edited: 7,
     });
   });
 
@@ -145,6 +148,34 @@ describe("mergeData", () => {
 
   it("aynı yedeği iki kez eklemek bir şeyi çiftlemez", () => {
     expect(mergeData(data, data)).toEqual(data);
+  });
+});
+
+describe("silme kaydı ve yedek", () => {
+  const deleted = deleteCard(deleteGroup(data, "b", 50), "a", "1", 60);
+
+  it("silinenleri zamanıyla kaydeder ve geri okur", () => {
+    expect(deleted.deleted).toEqual({ b: 50, "1": 60 });
+    expect(parseData(JSON.stringify(deleted))).toEqual(deleted);
+    expect(parseData('{"version":1,"groups":[],"deleted":{"a":"x"}}')).toBeNull();
+  });
+
+  it("yedekten geri gelen, silme kaydından yeni sayılır", () => {
+    const merged = mergeData(deleted, data, 55);
+    expect(merged.groups.map((g) => [g.id, g.edited])).toEqual([
+      ["a", undefined],
+      ["b", 55],
+    ]);
+    expect(merged.groups[0].cards[0].edited).toBe(61);
+  });
+
+  it("hepsini değiştir: yedekte olmayanı silinmiş sayar", () => {
+    const incoming: Data = { version: 1, groups: [{ id: "b", name: "B", cards: [] }] };
+    expect(replaceData(data, incoming, 90)).toEqual({
+      version: 1,
+      groups: [{ id: "b", name: "B", cards: [], edited: 90 }],
+      deleted: { a: 90, "1": 90 },
+    });
   });
 });
 
