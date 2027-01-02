@@ -68,7 +68,7 @@
 5. ~~**Eşitleme**~~ Yapıldı: hesap yerine gizli anahtar. Diğer cihaz QR kod ya da bağlantıyla bir kez eklenir. Veriler Neon'da (PostgreSQL).
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
 7. ~~**Mağaza**~~ Yapıldı: hazır gruplar veritabanında durur, "Ekle" deyince cihaza iner. İlk içerik Fransızca ve İsveççe: 50 ve 250 fiil, 200 ve 1000 kelime.
-8. **Kısa turlar (öneri):** Büyük grupları 20'şer kartlık turlarla oynama; 1000 kart tek turda bitmiyor.
+8. ~~**Kısa turlar**~~ Yapıldı: 20'den büyük gruplar 20'şer kartla oynanır, kartları uygulama seçer. Grubun tamamı da oynatılabilir.
 9. **Şiir ve metin ezberi (fikir):** Satır satır ilerleyen ayrı bir çalışma biçimi.
 10. **Görsel ve anatomi ezberi (fikir):** Kartlarda resim; resmin üzerindeki bölgeyi tanıma. Resimlerin nerede saklanacağı ayrıca düşünülmeli.
 
@@ -115,6 +115,12 @@
 - Eklenen grup sıradan bir gruptur; düzenlenir, silinir, eşitlenir. Kart kimlikleri sabit olduğu için iki cihazda ayrı ayrı eklenirse çiftlenmez.
 - Site listeyi en çok bir saat saklar; yeni yüklenen içerik canlıda biraz geç görünebilir.
 
+### Kısa turda kartlar nasıl seçilir?
+
+- En çok 8 zorlanılan kart (son 5 cevabın en az yarısı ya da son cevap yanlış) ve en çok 4 eski kart (bilineli en az bir gün olmuş). İkisinde de en uzun süredir görülmeyen öndedir.
+- Kalan yer, grup sırasıyla yeni kartlarındır. Yeni kart bitince tur zorlanılanlar ve bilinenlerle dolar.
+- Seçilen kartlar karışık sırayla gelir. Seçim: `src/lib/play.ts` içindeki `shortRound`.
+
 ### Sayfalar
 
 | Adres | İçerik |
@@ -126,7 +132,7 @@
 | `/api/magaza` | Mağaza listesi; `?id=...` ile tek grup, kartlarıyla |
 | `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
 | `/api/esitle` | Eşitleme API'si |
-| `/oyna?id=...` | Oynatma ekranı (`&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
+| `/oyna?id=...` | Oynatma ekranı (`&tur=1` 20 kartlık tur, `&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
 
 Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu, PWA'yı kolaylaştırır.
 

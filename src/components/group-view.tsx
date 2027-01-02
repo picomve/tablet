@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { deleteCard, deleteGroup, groupLang, type Card, type Group } from "@/lib/cards";
 import { verbForms, type VerbForm } from "@/lib/french-verbs";
+import { playHref, ROUND_SIZE } from "@/lib/play";
 import { strugglingCards, successRate, tally } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
 import { CardDialog, GroupDialog } from "./dialogs";
@@ -84,6 +85,7 @@ function GroupScreen({
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const close = () => setOpen(null);
   const hasCards = group.cards.length > 0;
+  const long = group.cards.length > ROUND_SIZE;
   const rate = successRate(tally(group.cards));
   const struggling = strugglingCards(group.cards).length;
   const lang = groupLang(group);
@@ -145,8 +147,13 @@ function GroupScreen({
               >
                 <Icon name="shuffle" className="size-4" /> Karıştırarak oynat
               </Link>
-              <Link href={`/oyna?id=${group.id}`} className={buttonStyles.primary}>
-                <Icon name="play" className="size-4" /> Oynat
+              {long && (
+                <Link href={`/oyna?id=${group.id}`} className={buttonStyles.secondary}>
+                  Hepsini oynat
+                </Link>
+              )}
+              <Link href={playHref(group)} className={buttonStyles.primary}>
+                <Icon name="play" className="size-4" /> {long ? `${ROUND_SIZE} kart oyna` : "Oynat"}
               </Link>
             </div>
           )}

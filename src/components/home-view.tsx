@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
+import { playHref } from "@/lib/play";
 import { Icon } from "./icons";
 import { InstallCard } from "./install";
 import { DailyActivity } from "./stats-view";
@@ -76,7 +77,7 @@ function Folder({ group, tone }: { group: Group; tone: number }) {
           <div className="flex gap-2">
             {group.cards.length > 0 && (
               <Link
-                href={`/oyna?id=${group.id}`}
+                href={playHref(group)}
                 aria-label={`Oynat: ${group.name}`}
                 title="Oynat"
                 className={`${circle} relative z-10 hover:bg-accent hover:text-on-accent`}

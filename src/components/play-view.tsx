@@ -5,7 +5,15 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { groupLang, recordAnswer, type Card, type Group } from "@/lib/cards";
 import { pickForm, TENSES, verbForms } from "@/lib/french-verbs";
-import { answer, flip, isFinished, shuffle, startRound } from "@/lib/play";
+import {
+  answer,
+  flip,
+  isFinished,
+  ROUND_SIZE,
+  shortRound,
+  shuffle,
+  startRound,
+} from "@/lib/play";
 import { speak } from "@/lib/speech";
 import { strugglingCards } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
@@ -16,11 +24,21 @@ import { SpeakIcon, useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, toneOf, useSave } from "./ui";
 
+/** Adresteki adlar: kısa tur, yalnızca zorlanılanlar, bütün grup karışık. */
+const MODES = ["tur", "zor", "karistir"] as const;
+type Mode = (typeof MODES)[number] | "hepsi";
+
+/** Modun o anki kartları, oynanacak sırayla. */
+function deal(mode: Mode, cards: Card[]): Card[] {
+  if (mode === "tur") return shuffle(shortRound(cards, new Date()));
+  if (mode === "zor") return strugglingCards(cards);
+  return mode === "karistir" ? shuffle(cards) : cards;
+}
+
 export function PlayView() {
   const params = useSearchParams();
   const id = params.get("id");
-  const shuffled = params.get("karistir") === "1";
-  const onlyHard = params.get("zor") === "1";
+  const mode = MODES.find((name) => params.get(name) === "1") ?? "hepsi";
 
   return (
     <StoreGate>
@@ -29,11 +47,10 @@ export function PlayView() {
         if (index < 0) return <GroupMissing />;
         return (
           <Session
-            key={`${id}:${shuffled}:${onlyHard}`}
+            key={`${id}:${mode}`}
             group={data.groups[index]}
             tone={toneOf(index)}
-            shuffled={shuffled}
-            onlyHard={onlyHard}
+            mode={mode}
           />
         );
       }}
@@ -41,22 +58,11 @@ export function PlayView() {
   );
 }
 
-function Session({
-  group,
-  tone,
-  shuffled,
-  onlyHard,
-}: {
-  group: Group;
-  tone: number;
-  shuffled: boolean;
-  /** Yalnızca sık bilinemeyen kartlar. */
-  onlyHard: boolean;
-}) {
-  const deal = (cards: Card[]) => startRound(shuffled ? shuffle(cards) : cards);
-  // Cevap verdikçe zorlanılan kartlar değişir; tur başındaki liste sabit kalır.
-  const [deck] = useState(() => (onlyHard ? strugglingCards(group.cards) : group.cards));
-  const [round, setRound] = useState(() => deal(deck));
+function Session({ group, tone, mode }: { group: Group; tone: number; mode: Mode }) {
+  const again = (cards: Card[]) => startRound(mode === "karistir" ? shuffle(cards) : cards);
+  // Cevap verdikçe seçilecek kartlar değişir; tur başındaki liste sabit kalır.
+  const [deck] = useState(() => deal(mode, group.cards));
+  const [round, setRound] = useState(() => startRound(deck));
   const { save, saveError } = useSave();
   const finished = isFinished(round);
   const total = round.queue.length;
@@ -118,14 +124,17 @@ function Session({
       >
       {saveError}
       {total === 0 ? (
-        <Empty groupId={group.id} onlyHard={onlyHard} />
+        <Empty groupId={group.id} onlyHard={mode === "zor"} />
       ) : finished ? (
         <Result
           total={total}
           missed={round.missed}
-          groupId={group.id}
-          onRetry={() => setRound(deal(round.missed))}
-          onRestart={() => setRound(deal(deck))}
+          group={group}
+          short={mode === "tur"}
+          onRetry={() => setRound(again(round.missed))}
+          onNext={() =>
+            setRound(mode === "tur" ? startRound(deal(mode, group.cards)) : again(deck))
+          }
         />
       ) : (
         <>
@@ -327,17 +336,21 @@ function Empty({ groupId, onlyHard }: { groupId: string; onlyHard: boolean }) {
 function Result({
   total,
   missed,
-  groupId,
+  group,
+  short,
   onRetry,
-  onRestart,
+  onNext,
 }: {
   total: number;
   missed: Card[];
-  groupId: string;
+  group: Group;
+  /** Kısa turda baştan oynamak yerine sıradaki kartlar gelir. */
+  short: boolean;
   onRetry: () => void;
-  onRestart: () => void;
+  onNext: () => void;
 }) {
   const allKnown = missed.length === 0;
+  const seen = group.cards.filter((card) => card.answers?.length).length;
   return (
     <div className="flex flex-col gap-6">
       <div role="status">
@@ -346,6 +359,13 @@ function Result({
         </h1>
         {!allKnown && (
           <p className="mt-2 text-muted">Bilemediklerini bir kez daha dene.</p>
+        )}
+        {short && (
+          <p className="mt-2 text-muted tabular-nums">
+            {seen === group.cards.length
+              ? `Gruptaki ${seen} kartın hepsini en az bir kez gördün.`
+              : `Gruptaki ${group.cards.length} karttan ${seen} tanesini gördün.`}
+          </p>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -356,12 +376,12 @@ function Result({
         )}
         <button
           className={allKnown ? buttonStyles.primary : buttonStyles.secondary}
-          onClick={onRestart}
+          onClick={onNext}
           autoFocus={allKnown}
         >
-          Baştan oyna
+          {short ? `Sıradaki ${Math.min(ROUND_SIZE, group.cards.length)} kart` : "Baştan oyna"}
         </button>
-        <Link href={`/grup?id=${groupId}`} className={buttonStyles.secondary}>
+        <Link href={`/grup?id=${group.id}`} className={buttonStyles.secondary}>
           Gruba dön
         </Link>
       </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { Card, Group } from "@/lib/cards";
+import { playHref } from "@/lib/play";
 import {
   answerCount,
   periods,
@@ -121,7 +122,7 @@ function GroupStats({ group, tone }: { group: Group; tone: number }) {
               Henüz cevap yok. Oynadıkça “Bildim” ve “Bilemedim” cevapların burada birikir.
             </p>
             {group.cards.length > 0 && (
-              <Link href={`/oyna?id=${group.id}`} className={`${buttonStyles.primary} mt-4`}>
+              <Link href={playHref(group)} className={`${buttonStyles.primary} mt-4`}>
                 <Icon name="play" className="size-4" /> Oynat
               </Link>
             )}
