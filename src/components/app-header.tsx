@@ -61,6 +61,10 @@ export function AppHeader() {
               </button>
             </>
           )}
+          {/* Dar ekranda yer yok; orada ana sayfadaki düğme var. */}
+          <Link href="/magaza" className={`${buttonStyles.secondary} max-md:hidden`}>
+            <Icon name="store" className="size-4" /> Mağaza
+          </Link>
           <ThemeToggle />
         </div>
       </div>

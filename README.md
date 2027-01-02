@@ -21,15 +21,17 @@ Sonra http://localhost:3000 adresini aç.
 | `npm test` | Testler |
 | `npm run lint` | Kod denetimi |
 | `npm run build` | Production build |
-| `npm run db:kur` | Eşitleme tablosunu oluşturur |
+| `npm run db:kur` | Veritabanı tablolarını oluşturur |
+| `npm run db:magaza` | `db/magaza` içindeki hazır grupları veritabanına yükler |
 
-Eşitleme için `.env.local` içinde `DATABASE_URL` (PostgreSQL, Neon) gerekir; geri kalan her şey onsuz çalışır.
+Eşitleme ve mağaza için `.env.local` içinde `DATABASE_URL` (PostgreSQL, Neon) gerekir; geri kalan her şey onsuz çalışır.
 
 ## Yapı
 
 - `src/lib`: kart işlemleri, saklama (`store.ts`), oynatma mantığı, örnek kartlar
 - `src/components`: ekranlar
 - `src/lib/sync*.ts`, `src/app/api/esitle`, `db`: cihazlar arası eşitleme
+- `src/lib/shop.ts`, `src/app/api/magaza`, `db/magaza`: mağaza; her satır bir kart (`ön = arka`)
 - `src/app`: sayfa adresleri
 
 Uygulamanın adı `src/lib/site.ts` içinde. Yapılacaklar [plan.md](plan.md) dosyasında.

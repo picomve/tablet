@@ -251,7 +251,7 @@ function CardTile({
   const label = "text-xs font-semibold text-accent";
   const text = "break-words whitespace-pre-line";
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface [contain-intrinsic-size:auto_17rem] [content-visibility:auto]">
       <div className="min-h-32 flex-1 border-b border-line p-4 pt-5">
         <div className="flex items-center justify-between">
           <p className={label}>önü</p>

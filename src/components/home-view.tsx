@@ -5,7 +5,7 @@ import type { Data, Group } from "@/lib/cards";
 import { Icon } from "./icons";
 import { DailyActivity } from "./stats-view";
 import { StoreGate } from "./store-gate";
-import { toneOf } from "./ui";
+import { buttonStyles, toneOf } from "./ui";
 
 export function HomeView() {
   return <StoreGate>{(data) => <Home data={data} />}</StoreGate>;
@@ -31,15 +31,21 @@ function Home({ data }: { data: Data }) {
       </div>
 
       <section className="mt-8 pb-14">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl font-semibold tracking-tight">Gruplar</h2>
           {data.groups.length > 0 && (
-            <p className="text-right text-sm text-muted">Kartları görmek için bir grup aç</p>
+            <p className="text-right text-sm text-muted max-md:hidden">
+              Kartları görmek için bir grup aç
+            </p>
           )}
+          <Link href="/magaza" className={`${buttonStyles.secondary} md:hidden`}>
+            <Icon name="store" className="size-4" /> Mağaza
+          </Link>
         </div>
         {data.groups.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line p-8 text-muted">
-            Henüz grubun yok. Yukarıdaki “Yeni grup” ile ilkini oluştur.
+            Henüz grubun yok. Yukarıdaki “Yeni grup” ile ilkini oluştur ya da
+            Mağaza’dan hazır bir grup ekle.
           </p>
         ) : (
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -67,7 +67,8 @@
 4. **PWA (ertelendi):** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
 5. ~~**Eşitleme**~~ Yapıldı: hesap yerine gizli anahtar. Diğer cihaz QR kod ya da bağlantıyla bir kez eklenir. Veriler Neon'da (PostgreSQL).
 6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
-7. **Mağaza (sırada):** Hazır gruplar veritabanındaki bir tabloda durur; gezilir, "Ekle" deyince cihaza iner.
+7. ~~**Mağaza**~~ Yapıldı: hazır gruplar veritabanında durur, "Ekle" deyince cihaza iner. İlk içerik Fransızca ve İsveççe: 50 ve 250 fiil, 200 ve 1000 kelime.
+8. **Dil dışındaki ezberler (fikir):** Anatomi gibi konular için hazır gruplar; şiir ve metin ezberlemek için farklı bir çalışma biçimi.
 
 ---
 
@@ -96,6 +97,13 @@
 - Aynı anda iki cihaz yazarsa sürüm numarası sayesinde biri diğerini ezmez.
 - Tablo: `db/kurulum.sql`, kurma: `npm run db:kur`.
 
+### Mağaza nasıl çalışır?
+
+- Listeler `db/magaza` klasöründeki metin dosyalarıdır: her satır bir kart, en çok kullanılandan başlar. `npm run db:magaza` onları `magaza_gruplari` tablosuna yükler.
+- Küçük grup büyüğün ilk kartlarıdır: 50 fiil, 250 fiilin ilk 50'sidir.
+- Eklenen grup sıradan bir gruptur; düzenlenir, silinir, eşitlenir. Kart kimlikleri sabit olduğu için iki cihazda ayrı ayrı eklenirse çiftlenmez.
+- Site listeyi en çok bir saat saklar; yeni yüklenen içerik canlıda biraz geç görünebilir.
+
 ### Sayfalar
 
 | Adres | İçerik |
@@ -103,11 +111,13 @@
 | `/` | Gruplar (yedekleme üst barda) |
 | `/grup?id=...` | Gruptaki kartlar, ekleme ve düzenleme |
 | `/istatistik?id=...` | Grubun istatistikleri |
+| `/magaza` | Hazır gruplar, kitaplığa ekleme |
+| `/api/magaza` | Mağaza listesi; `?id=...` ile tek grup, kartlarıyla |
 | `/esitle#...` | QR kodun açtığı, cihazı eşitlemeye ekleyen sayfa |
 | `/api/esitle` | Eşitleme API'si |
 | `/oyna?id=...` | Oynatma ekranı (`&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
 
-Bütün sayfalar statik; sunucu kodu yalnızca eşitleme API'si. Bu, PWA'yı kolaylaştırır.
+Bütün sayfalar statik; sunucu kodu yalnızca eşitleme ve mağaza API'leri. Bu, PWA'yı kolaylaştırır.
 
 ### Veri yapısı
 

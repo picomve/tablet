@@ -6,6 +6,7 @@ export const LANGUAGES = [
   { code: "de-DE", name: "Almanca" },
   { code: "es-ES", name: "İspanyolca" },
   { code: "it-IT", name: "İtalyanca" },
+  { code: "sv-SE", name: "İsveççe" },
   { code: "ru-RU", name: "Rusça" },
   { code: "ar-SA", name: "Arapça" },
   { code: "ja-JP", name: "Japonca" },
