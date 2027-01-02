@@ -1,4 +1,13 @@
-export type Card = { id: string; front: string; back: string };
+export type Card = {
+  id: string;
+  front: string;
+  back: string;
+  /**
+   * Oynarken verilen cevaplar, eskiden yeniye. Yer kaplamasın diye tek sayı:
+   * cevabın saniye olarak zamanı, "Bilemedim" ise eksi.
+   */
+  answers?: number[];
+};
 export type Group = {
   id: string;
   name: string;
@@ -20,10 +29,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function parseCard(value: unknown): Card | null {
   if (!isRecord(value)) return null;
-  const { id, front, back } = value;
+  const { id, front, back, answers } = value;
   if (typeof id !== "string" || !id) return null;
   if (typeof front !== "string" || typeof back !== "string") return null;
-  return { id, front, back };
+  if (answers === undefined) return { id, front, back };
+  if (!Array.isArray(answers)) return null;
+  if (!answers.every((answer) => Number.isSafeInteger(answer) && answer !== 0)) return null;
+  return { id, front, back, answers };
 }
 
 function parseGroup(value: unknown): Group | null {
@@ -96,10 +108,38 @@ export function addCard(data: Data, groupId: string, card: Card): Data {
   }));
 }
 
-export function updateCard(data: Data, groupId: string, card: Card): Data {
+function changeCard(
+  data: Data,
+  groupId: string,
+  cardId: string,
+  change: (card: Card) => Card,
+): Data {
   return changeGroup(data, groupId, (group) => ({
     ...group,
-    cards: group.cards.map((c) => (c.id === card.id ? card : c)),
+    cards: group.cards.map((c) => (c.id === cardId ? change(c) : c)),
+  }));
+}
+
+/** Yazıları değiştirir; cevap geçmişi kalır. */
+export function updateCard(
+  data: Data,
+  groupId: string,
+  { id, front, back }: Pick<Card, "id" | "front" | "back">,
+): Data {
+  return changeCard(data, groupId, id, (card) => ({ ...card, front, back }));
+}
+
+export function recordAnswer(
+  data: Data,
+  groupId: string,
+  cardId: string,
+  known: boolean,
+  time: number = Date.now(),
+): Data {
+  const seconds = Math.floor(time / 1000);
+  return changeCard(data, groupId, cardId, (card) => ({
+    ...card,
+    answers: [...(card.answers ?? []), known ? seconds : -seconds],
   }));
 }
 
@@ -110,7 +150,15 @@ export function deleteCard(data: Data, groupId: string, cardId: string): Data {
   }));
 }
 
-/** Yedekte olup burada olmayan grup ve kartları ekler. Mevcut hiçbir şeyi değiştirmez. */
+function mergeAnswers(card: Card, other: Card | undefined): Card {
+  const existing = new Set(card.answers);
+  const added = (other?.answers ?? []).filter((answer) => !existing.has(answer));
+  if (added.length === 0) return card;
+  const answers = [...(card.answers ?? []), ...added];
+  return { ...card, answers: answers.sort((a, b) => Math.abs(a) - Math.abs(b)) };
+}
+
+/** Yedekte olup burada olmayan grup, kart ve cevapları ekler. Kartların yazısını değiştirmez. */
 export function mergeData(current: Data, incoming: Data): Data {
   const existingIds = new Set(current.groups.map((g) => g.id));
   const incomingById = new Map(incoming.groups.map((g) => [g.id, g]));
@@ -121,8 +169,10 @@ export function mergeData(current: Data, incoming: Data): Data {
         const other = incomingById.get(group.id);
         if (!other) return group;
         const cardIds = new Set(group.cards.map((c) => c.id));
+        const otherById = new Map(other.cards.map((c) => [c.id, c]));
         const added = other.cards.filter((c) => !cardIds.has(c.id));
-        return { ...group, cards: [...group.cards, ...added] };
+        const kept = group.cards.map((c) => mergeAnswers(c, otherById.get(c.id)));
+        return { ...group, cards: [...kept, ...added] };
       }),
       ...incoming.groups.filter((g) => !existingIds.has(g.id)),
     ],

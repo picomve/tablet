@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { deleteCard, deleteGroup, groupLang, type Card, type Group } from "@/lib/cards";
 import { verbForms, type VerbForm } from "@/lib/french-verbs";
+import { strugglingCards, successRate, tally } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
 import { CardDialog, GroupDialog } from "./dialogs";
 import { GroupBand } from "./group-band";
 import { Icon } from "./icons";
 import { SpeakIconButton, useCanSpeak, VoiceNotice } from "./speech";
+import { tallyText } from "./stats-view";
 import { StoreGate } from "./store-gate";
 import { buttonStyles, ChoiceDialog, iconButtonStyles, toneOf, useSave } from "./ui";
 
@@ -82,6 +84,8 @@ function GroupScreen({
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const close = () => setOpen(null);
   const hasCards = group.cards.length > 0;
+  const rate = successRate(tally(group.cards));
+  const struggling = strugglingCards(group.cards).length;
   const lang = groupLang(group);
   const audible = useCanSpeak(lang);
 
@@ -115,10 +119,26 @@ function GroupScreen({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex items-baseline gap-3">
             <h2 className="text-2xl font-semibold tracking-tight">Grup kartları</h2>
-            <p className="text-sm text-muted">{group.cards.length} kart</p>
+            <p className="text-sm text-muted">
+              {group.cards.length} kart{rate !== null && ` · %${rate} bildin`}
+            </p>
           </div>
           {hasCards && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/istatistik?id=${group.id}`}
+                className={buttonStyles.secondary}
+              >
+                <Icon name="chart" className="size-4" /> İstatistikler
+              </Link>
+              {struggling > 0 && (
+                <Link
+                  href={`/oyna?id=${group.id}&zor=1`}
+                  className={buttonStyles.secondary}
+                >
+                  Zorlandıklarımı oynat ({struggling})
+                </Link>
+              )}
               <Link
                 href={`/oyna?id=${group.id}&karistir=1`}
                 className={buttonStyles.secondary}
@@ -189,7 +209,10 @@ function GroupScreen({
             if (choice) onDelete();
           }}
         >
-          <p>İçindeki {group.cards.length} kart da silinir. Bu işlem geri alınamaz.</p>
+          <p>
+            İçindeki {group.cards.length} kart ve cevap geçmişi de silinir. Bu işlem geri
+            alınamaz.
+          </p>
         </ChoiceDialog>
       )}
       {open?.kind === "deleteCard" && (
@@ -201,7 +224,7 @@ function GroupScreen({
             if (choice) save((data) => deleteCard(data, group.id, open.card.id));
           }}
         >
-          <p>Bu işlem geri alınamaz.</p>
+          <p>Cevap geçmişi de silinir. Bu işlem geri alınamaz.</p>
         </ChoiceDialog>
       )}
     </>
@@ -243,6 +266,9 @@ function CardTile({
       <div className="flex min-h-32 flex-col bg-back p-4">
         <p className={label}>arkası</p>
         <p className={`mt-2 ${text}`}>{card.back}</p>
+        {card.answers && (
+          <p className="mt-2 mb-1 text-sm text-muted">{tallyText(tally([card]))}</p>
+        )}
         <div className="mt-auto -mx-2 -mb-2 flex justify-end text-muted">
           {speakLang && (
             <SpeakIconButton

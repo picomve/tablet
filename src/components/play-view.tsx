@@ -3,22 +3,24 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
-import { groupLang, type Card, type Group } from "@/lib/cards";
+import { groupLang, recordAnswer, type Card, type Group } from "@/lib/cards";
 import { pickForm, TENSES, verbForms } from "@/lib/french-verbs";
 import { answer, flip, isFinished, shuffle, startRound } from "@/lib/play";
 import { speak } from "@/lib/speech";
+import { strugglingCards } from "@/lib/stats";
 import { ConjugationDialog } from "./conjugation-dialog";
 import { GroupBand } from "./group-band";
 import { GroupMissing } from "./group-view";
 import { Icon } from "./icons";
 import { useCanSpeak, VoiceNotice } from "./speech";
 import { StoreGate } from "./store-gate";
-import { buttonStyles, toneOf } from "./ui";
+import { buttonStyles, toneOf, useSave } from "./ui";
 
 export function PlayView() {
   const params = useSearchParams();
   const id = params.get("id");
   const shuffled = params.get("karistir") === "1";
+  const onlyHard = params.get("zor") === "1";
 
   return (
     <StoreGate>
@@ -27,10 +29,11 @@ export function PlayView() {
         if (index < 0) return <GroupMissing />;
         return (
           <Session
-            key={`${id}:${shuffled}`}
+            key={`${id}:${shuffled}:${onlyHard}`}
             group={data.groups[index]}
             tone={toneOf(index)}
             shuffled={shuffled}
+            onlyHard={onlyHard}
           />
         );
       }}
@@ -42,15 +45,29 @@ function Session({
   group,
   tone,
   shuffled,
+  onlyHard,
 }: {
   group: Group;
   tone: number;
   shuffled: boolean;
+  /** Yalnızca sık bilinemeyen kartlar. */
+  onlyHard: boolean;
 }) {
   const deal = (cards: Card[]) => startRound(shuffled ? shuffle(cards) : cards);
-  const [round, setRound] = useState(() => deal(group.cards));
+  // Cevap verdikçe zorlanılan kartlar değişir; tur başındaki liste sabit kalır.
+  const [deck] = useState(() => (onlyHard ? strugglingCards(group.cards) : group.cards));
+  const [round, setRound] = useState(() => deal(deck));
+  const { save, saveError } = useSave();
   const finished = isFinished(round);
   const total = round.queue.length;
+
+  function onAnswer(known: boolean) {
+    if (finished || !round.seen) return;
+    const { id } = round.queue[round.index];
+    save((data) => recordAnswer(data, group.id, id, known));
+    setRound(answer(round, known));
+  }
+  const answerByKey = useEffectEvent(onAnswer);
 
   useEffect(() => {
     if (finished) return;
@@ -66,9 +83,9 @@ function Session({
         event.preventDefault();
         setRound(flip);
       } else if (event.key === "ArrowLeft") {
-        setRound((r) => answer(r, false));
+        answerByKey(false);
       } else if (event.key === "ArrowRight") {
-        setRound((r) => answer(r, true));
+        answerByKey(true);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -99,15 +116,16 @@ function Session({
         data-tone={tone}
         className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-6 sm:py-10"
       >
+      {saveError}
       {total === 0 ? (
-        <Empty groupId={group.id} />
+        <Empty groupId={group.id} onlyHard={onlyHard} />
       ) : finished ? (
         <Result
           total={total}
           missed={round.missed}
           groupId={group.id}
           onRetry={() => setRound(deal(round.missed))}
-          onRestart={() => setRound(deal(group.cards))}
+          onRestart={() => setRound(deal(deck))}
         />
       ) : (
         <>
@@ -125,13 +143,13 @@ function Session({
             <div key="answer" className="grid grid-cols-2 gap-3">
               <button
                 className={`${buttonStyles.secondary} min-h-14! text-base! text-miss!`}
-                onClick={() => setRound((r) => answer(r, false))}
+                onClick={() => onAnswer(false)}
               >
                 <Key>←</Key> Bilemedim
               </button>
               <button
                 className={`${buttonStyles.secondary} min-h-14! text-base! text-know!`}
-                onClick={() => setRound((r) => answer(r, true))}
+                onClick={() => onAnswer(true)}
               >
                 Bildim <Key>→</Key>
               </button>
@@ -293,12 +311,14 @@ function CardFace({
   );
 }
 
-function Empty({ groupId }: { groupId: string }) {
+function Empty({ groupId, onlyHard }: { groupId: string; onlyHard: boolean }) {
   return (
     <div className="my-auto text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Bu grupta kart yok</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {onlyHard ? "Şu an zorlandığın kart yok" : "Bu grupta kart yok"}
+      </h1>
       <Link href={`/grup?id=${groupId}`} className={`${buttonStyles.primary} mt-6`}>
-        Kart ekle
+        {onlyHard ? "Gruba dön" : "Kart ekle"}
       </Link>
     </div>
   );

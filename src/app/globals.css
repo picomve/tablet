@@ -15,6 +15,9 @@
   --on-accent: #fffefb;
   --miss: #a3304a;
   --know: #1f6b4a;
+  /* Grafik dolguları; yan yana renk körlüğünde de ayırt edilir. */
+  --chart-know: #1f7a55;
+  --chart-miss: #e0708a;
 }
 
 /* Klasör renkleri; grubun sırasına göre döner. */
@@ -52,6 +55,8 @@
   --on-accent: #10241c;
   --miss: #f79aac;
   --know: #86d6ac;
+  --chart-know: #4bb384;
+  --chart-miss: #b04a64;
 }
 [data-theme="dark"] [data-tone="0"] {
   --tone: #243b31;
@@ -86,6 +91,8 @@
   --color-on-accent: var(--on-accent);
   --color-miss: var(--miss);
   --color-know: var(--know);
+  --color-chart-know: var(--chart-know);
+  --color-chart-miss: var(--chart-miss);
   --color-tone: var(--tone);
   --color-tone-tab: var(--tone-tab);
   --font-sans: var(--font-inter);

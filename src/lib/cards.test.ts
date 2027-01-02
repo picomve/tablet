@@ -9,6 +9,7 @@ import {
   mergeData,
   newId,
   parseData,
+  recordAnswer,
   updateCard,
   updateGroup,
   type Data,
@@ -74,6 +75,49 @@ describe("parseData", () => {
     ["grupsuz", '{"version":1}'],
     ["eksik kart alanı", '{"version":1,"groups":[{"id":"a","name":"A","cards":[{"id":"1","front":"x"}]}]}'],
   ])("reddeder: %s", (_, raw) => {
+    expect(parseData(raw)).toBeNull();
+  });
+});
+
+describe("cevap geçmişi", () => {
+  const answered = recordAnswer(
+    recordAnswer(data, "a", "1", true, 100_000),
+    "a",
+    "1",
+    false,
+    200_999,
+  );
+
+  it("cevabı zamanıyla kaydeder, yedekten aynen geri okur", () => {
+    expect(answered.groups[0].cards[0].answers).toEqual([100, -200]);
+    expect(parseData(JSON.stringify(answered))).toEqual(answered);
+  });
+
+  it("kart düzenlenince geçmiş silinmez", () => {
+    const edited = updateCard(answered, "a", { id: "1", front: "une", back: "bir" });
+    expect(edited.groups[0].cards[0]).toEqual({
+      id: "1",
+      front: "une",
+      back: "bir",
+      answers: [100, -200],
+    });
+  });
+
+  it("birleştirince iki cihazın cevaplarını sıralı toplar, çiftlemez", () => {
+    const other = recordAnswer(
+      recordAnswer(data, "a", "1", true, 100_000),
+      "a",
+      "1",
+      true,
+      150_000,
+    );
+    const merged = mergeData(answered, other);
+    expect(merged.groups[0].cards[0].answers).toEqual([100, 150, -200]);
+    expect(mergeData(merged, other)).toEqual(merged);
+  });
+
+  it.each([["[0]"], ['["1"]'], ["[1.5]"], ["{}"]])("bozuk geçmişi reddeder: %s", (answers) => {
+    const raw = `{"version":1,"groups":[{"id":"a","name":"A","cards":[{"id":"1","front":"x","back":"y","answers":${answers}}]}]}`;
     expect(parseData(raw)).toBeNull();
   });
 });

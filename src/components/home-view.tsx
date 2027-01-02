@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Data, Group } from "@/lib/cards";
 import { Icon } from "./icons";
+import { DailyActivity } from "./stats-view";
 import { StoreGate } from "./store-gate";
 import { toneOf } from "./ui";
 
@@ -48,6 +49,7 @@ function Home({ data }: { data: Data }) {
           </ul>
         )}
       </section>
+      <DailyActivity cards={data.groups.flatMap((group) => group.cards)} />
     </main>
   );
 }

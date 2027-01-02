@@ -76,11 +76,11 @@ export function ImportButton({ current }: { current: Data | null }) {
             <>
               <p>
                 <strong className="text-ink">Üzerine ekle:</strong> Yalnızca burada
-                olmayan grup ve kartlar eklenir.
+                olmayan grup, kart ve cevaplar eklenir.
               </p>
               <p className="mt-2">
                 <strong className="text-ink">Hepsini değiştir:</strong> Şu anki{" "}
-                {describe(current)} silinir, yerine yedek gelir.
+                {describe(current)} cevap geçmişiyle birlikte silinir, yerine yedek gelir.
               </p>
             </>
           ) : (

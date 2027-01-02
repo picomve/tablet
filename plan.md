@@ -66,7 +66,7 @@
    - [x] Seslendirme: grubun dilinde, tarayıcının kendi sesiyle
 4. **PWA (ertelendi):** Telefona ve bilgisayara uygulama gibi kurulma, internetsiz çalışma.
 5. **Eşitleme:** Farklı tarayıcı ve cihazlardan aynı kartları görmek için veritabanı. Oturum ya da kişiye özel gizli bir bağlantı gerekir.
-6. **İstatistikler:** Bütün "Bildim" ve "Bilemedim" cevaplarını kaydetme ve gösterme.
+6. ~~**İstatistikler**~~ Yapıldı: cevaplar kartla birlikte saklanır ve yedeğe girer. Kart, grup ve genel özet; saatlik, günlük, haftalık bilme oranı grafiği; "Zorlandıklarımı oynat" turu.
 
 ---
 
@@ -95,15 +95,16 @@ Saklama kodu tek bir yerde durur. Veritabanına geçerken ekranları yeniden yaz
 |---|---|
 | `/` | Gruplar (yedekleme üst barda) |
 | `/grup?id=...` | Gruptaki kartlar, ekleme ve düzenleme |
-| `/oyna?id=...` | Oynatma ekranı |
+| `/istatistik?id=...` | Grubun istatistikleri |
+| `/oyna?id=...` | Oynatma ekranı (`&karistir=1` karışık, `&zor=1` yalnızca zorlanılanlar) |
 
 Bütün sayfalar statik, sunucu kodu yok. Bu, PWA'yı kolaylaştırır.
 
 ### Veri yapısı
 
 ```ts
-type Card = { id: string; front: string; back: string };
-type Group = { id: string; name: string; cards: Card[] };
+type Card = { id: string; front: string; back: string; answers?: number[] }; // saniye, "Bilemedim" eksi
+type Group = { id: string; name: string; lang?: string; cards: Card[] };
 type Data = { version: 1; groups: Group[] };
 ```
 
